@@ -13,6 +13,24 @@ export class MemoryStore implements Store {
   private kv = new Map<string, { v: string; exp?: number }>();
   private z = new Map<string, Map<string, number>>();
   now = () => Date.now();
+  /** Serialisable snapshot (used by the local preview to survive reloads). Expired keys are dropped. */
+  snapshot(): string {
+    const kv: [string, { v: string; exp?: number }][] = [];
+    for (const k of this.kv.keys()) { const e = this.live(k); if (e) kv.push([k, e]); }
+    return JSON.stringify({ v: 1, kv, z: [...this.z.entries()].map(([k, m]) => [k, [...m.entries()]]) });
+  }
+  static restore(raw: string | null | undefined): MemoryStore {
+    const s = new MemoryStore();
+    if (!raw) return s;
+    try {
+      const d = JSON.parse(raw) as { v: number; kv: [string, { v: string; exp?: number }][]; z: [string, [string, number][]][] };
+      if (d?.v !== 1 || !Array.isArray(d.kv) || !Array.isArray(d.z)) return s;
+      for (const [k, e] of d.kv) if (typeof k === 'string' && typeof e?.v === 'string') s.kv.set(k, { v: e.v, exp: typeof e.exp === 'number' ? e.exp : undefined });
+      for (const [k, m] of d.z) s.z.set(k, new Map(m.filter(([mm, sc]) => typeof mm === 'string' && typeof sc === 'number')));
+      for (const k of [...s.kv.keys()]) if (k.includes(':lock:')) s.kv.delete(k); // never restore a stale lock
+    } catch { return new MemoryStore(); }
+    return s;
+  }
   private live(k: string) {
     const e = this.kv.get(k);
     if (e && e.exp !== undefined && e.exp <= this.now()) { this.kv.delete(k); return undefined; }

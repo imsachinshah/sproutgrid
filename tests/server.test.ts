@@ -49,7 +49,7 @@ describe('submissions', () => {
   });
   it('rate-limits attempts', async () => {
     const s = new MemoryStore();
-    for (let i = 0; i < MAX_ATTEMPTS_PER_DAY; i++) expect((await submit(s, alice, { date, placements: [] }, date)).ok).toBe(true);
-    expect(await submit(s, alice, { date, placements: [] }, date)).toEqual({ ok: false, error: 'attempt limit reached for today' });
+    for (let i = 0; i < MAX_ATTEMPTS_PER_DAY; i++) expect((await submit(s, alice, { date, placements: full.slice(0, 1) }, date)).ok).toBe(true);
+    expect(await submit(s, alice, { date, placements: full.slice(0, 1) }, date)).toEqual({ ok: false, error: 'attempt limit reached for today' });
   });
 });

@@ -1,33 +1,37 @@
-// Local preview "server": the same core functions the Devvit server uses, over an in-memory store.
+// Local preview "server": the same core functions the Devvit server uses, over an in-memory store
+// that is snapshotted to localStorage so a refresh keeps bests, tries, park progress and top layouts.
 import { board, getDay, submit, type Player } from '../server/core';
 import { MemoryStore } from '../server/store';
-import { utcDateString } from '../shared/daily';
+import { kitForDate, utcDateString } from '../shared/daily';
 import { solveKit } from '../shared/game';
-import { kitForDate } from '../shared/daily';
 import type { GameApi } from './api';
+import { safeStorageGet, safeStorageSet } from './saved';
 
-const store = new MemoryStore();
+const STORE_KEY = 'pp:mockStore';
+const store = MemoryStore.restore(safeStorageGet(STORE_KEY));
+const persist = () => safeStorageSet(STORE_KEY, store.snapshot());
+
 function me(): Player {
-  let id = localStorage.getItem('pp:mockPlayer');
-  if (!id) { id = 'local-' + Math.random().toString(36).slice(2, 8); localStorage.setItem('pp:mockPlayer', id); }
+  let id = safeStorageGet('pp:mockPlayer');
+  if (!id) { id = 'local-' + Math.random().toString(36).slice(2, 8); safeStorageSet('pp:mockPlayer', id); }
   return { id, name: 'you' };
 }
-const seeded = new Set<string>();
 async function seedNeighbours(date: string) {
-  if (seeded.has(date)) return; seeded.add(date);
+  if (await store.get(`pp:${date}:best:bot-0`)) return;
   const sol = solveKit(kitForDate(date));
   const names = ['mossy_mara', 'fernando', 'petal_pusher', 'quiet_gardener'];
   for (let i = 0; i < names.length; i++) {
     const layout = sol ? sol.slice(0, 6 - (i % 3)) : [];
-    await submit(store, { id: 'bot-' + i, name: names[i]! }, { date, placements: layout }, date, true);
+    if (layout.length) await submit(store, { id: 'bot-' + i, name: names[i]! }, { date, placements: layout }, date, true);
   }
 }
 export const mockApi: GameApi = {
   canBrowseDays: true,
-  day: async (date = utcDateString()) => { await seedNeighbours(date); return getDay(store, me(), date); },
+  day: async (date = utcDateString()) => { await seedNeighbours(date); const d = await getDay(store, me(), date); persist(); return d; },
   submit: async (req) => {
     try { return await submit(store, me(), JSON.parse(JSON.stringify(req)), utcDateString(), true); }
     catch (e) { return { ok: false, error: (e as Error).message }; }
+    finally { persist(); }
   },
   board: async (date = utcDateString()) => board(store, me(), date),
 };

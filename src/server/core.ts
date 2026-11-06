@@ -54,6 +54,7 @@ export async function submit(store: Store, player: Player, body: unknown, today:
   const date = typeof b?.date === 'string' ? b.date : '';
   if (!isValidDate(date)) return { ok: false, error: 'bad date' };
   if (!allowAnyDate && date !== today) return { ok: false, error: "this day's garden has closed" };
+  if (!Array.isArray(b?.placements) || b.placements.length === 0) return { ok: false, error: 'Place at least one plant before submitting' };
   const result = scorePlacements(kitForDate(date), b?.placements);
   if (!result.ok) return { ok: false, error: result.error };
 

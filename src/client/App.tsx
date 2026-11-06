@@ -5,8 +5,10 @@ import { shiftDate, utcDateString } from '../shared/daily';
 import { BOARD_SIZE, PLANT_INFO, POINTS } from '../shared/rules';
 import type { BoardResponse, DayResponse, Kit, Placement, SubmitResponse } from '../shared/types';
 import { PlantArt, SunArt, WaterArt } from './PlantArt';
+import { parseSavedLayout, safeStorageGet, safeStorageSet, type Orient } from './saved';
+import { CONTRIBUTION_CAP } from '../shared/rules';
 
-type Orient = Record<string, { rotation: number; flip: boolean }>;
+const DATE_KEY = 'pp:selectedDate';
 const saveKey = (d: string) => `pp:layout:${d}`;
 
 function MiniGrid({ kit, placements }: { kit: Kit; placements: Placement[] }) {
@@ -20,7 +22,13 @@ function MiniGrid({ kit, placements }: { kit: Kit; placements: Placement[] }) {
 }
 
 export function App({ api }: { api: GameApi }) {
-  const [date, setDate] = useState(utcDateString());
+  const [date, setDateState] = useState(() => {
+    const saved = api.canBrowseDays ? safeStorageGet(DATE_KEY) : null; // preview only; Reddit always opens today
+    return saved && /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved : utcDateString();
+  });
+  const setDate = (d: string) => { setDateState(d); if (api.canBrowseDays) safeStorageSet(DATE_KEY, d); };
+  const [loadError, setLoadError] = useState('');
+  const [reload, setReload] = useState(0);
   const [day, setDay] = useState<DayResponse | null>(null);
   const [placements, setPlacements] = useState<Placement[]>([]);
   const [history, setHistory] = useState<Placement[][]>([]);
@@ -35,23 +43,29 @@ export function App({ api }: { api: GameApi }) {
 
   useEffect(() => {
     let live = true;
+    setLoadError('');
     api.day(date).then((d) => {
       if (!live) return;
+      const saved = parseSavedLayout(d.kit, safeStorageGet(saveKey(d.date)));
       setDay(d);
-      const saved = JSON.parse(localStorage.getItem(saveKey(d.date)) ?? 'null');
-      setPlacements(saved?.placements ?? []); setOrient(saved?.orient ?? {});
+      setPlacements(saved.placements); setOrient(saved.orient);
       setHistory([]); setResult(null); setBoardData(null); setSelected(d.kit.pieces[0]!.id);
-    });
+    }).catch((e: unknown) => { if (live) setLoadError(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
-  }, [api, date]);
+  }, [api, date, reload]);
 
-  useEffect(() => { if (day) localStorage.setItem(saveKey(day.date), JSON.stringify({ placements, orient })); }, [day, placements, orient]);
+  useEffect(() => { if (day) safeStorageSet(saveKey(day.date), JSON.stringify({ placements, orient })); }, [day, placements, orient]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 1800); return () => clearTimeout(t); }, [toast]);
 
   const kit = day?.kit;
   const grid = useMemo(() => (kit ? buildGrid(kit, placements) : null), [kit, placements]);
   const live = kit && grid?.ok ? scoreGrid(kit, grid.grid) : null;
-  if (!day || !kit || !grid?.ok || !live) return <div className="loading">Unpacking seeds…</div>;
+  if (loadError) return <div className="loading"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
+  if (!day || !kit || !grid) return <div className="loading">Unpacking seeds…</div>;
+  if (!grid.ok || !live) { // should be impossible after parseSavedLayout, but never hang: reset to an empty board
+    setPlacements([]); setHistory([]);
+    return <div className="loading">Unpacking seeds…</div>;
+  }
 
   const o = (id: string) => orient[id] ?? { rotation: 0, flip: false };
   const commit = (next: Placement[]) => { setHistory((h) => [...h, placements]); setPlacements(next); setResult(null); };
@@ -131,6 +145,7 @@ export function App({ api }: { api: GameApi }) {
         </button>;
       })}
     </div>
+    <p className="note">Tip: the square you tap becomes the shape’s first (top-left-most) square. Tap a planted piece to lift it.</p>
     {toast && <div className="toast">{toast}</div>}
 
     <div className="controls">
@@ -163,7 +178,7 @@ export function App({ api }: { api: GameApi }) {
       </ul>
     </section>
 
-    <button className="submit" onClick={doSubmit} disabled={busy || !placements.length}>{busy ? 'Checking…' : 'Submit garden'}</button>
+    <button className="submit" onClick={doSubmit} disabled={busy}>{busy ? 'Checking…' : 'Submit garden'}</button>
     <p className="note">Official score: {officialBest ?? '—'} {officialBest !== null && '(server-validated best)'} · {result?.ok ? result.attemptsLeft : day.attemptsLeft} tries left today</p>
 
     {result?.ok && <section className="result">
@@ -176,6 +191,7 @@ export function App({ api }: { api: GameApi }) {
       <h2>Community park</h2>
       <div className="park">
         <div className="bar"><div style={{ width: `${Math.min(100, (boardData.community.total / (boardData.community.next?.at ?? (boardData.community.total || 1))) * 100)}%` }} /></div>
+        <p className="note">Each gardener’s best garden adds up to {CONTRIBUTION_CAP} points to the park, once per day — so the park total is smaller than the leaderboard scores added together.</p>
         <p>{boardData.community.total} pts from {boardData.community.contributors} gardeners
           {boardData.community.next ? <> · next: <b>{boardData.community.next.decoration}</b> at {boardData.community.next.at}</> : ' · park complete!'}</p>
         <div className="decor">{boardData.community.milestones.map((m) =>
