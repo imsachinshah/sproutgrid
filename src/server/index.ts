@@ -1,8 +1,8 @@
 // Devvit Web server entry (bundled to CommonJS at dist/server/index.js).
-import express from 'express';
 import { context, createServer, getServerPort, reddit, redis } from '@devvit/web/server';
 import { utcDateString } from '../shared/daily';
-import { board, getDay, submit, type Player } from './core';
+import type { Player } from './core';
+import { createApp } from './app';
 import type { Store } from './store';
 
 const redisStore: Store = {
@@ -25,26 +25,7 @@ async function currentPlayer(): Promise<Player | null> {
   return { id, name };
 }
 
-const app = express();
-app.use(express.json({ limit: '16kb' }));
-const router = express.Router();
-
-router.get('/api/day', async (_req, res) => {
-  const p = (await currentPlayer()) ?? { id: 'anon', name: 'guest' };
-  res.json(await getDay(redisStore, p, utcDateString()));
-});
-router.post('/api/submit', async (req, res) => {
-  const p = await currentPlayer();
-  if (!p) { res.status(401).json({ ok: false, error: 'log in to submit' }); return; }
-  try { res.json(await submit(redisStore, p, req.body, utcDateString())); }
-  catch (e) { res.status(429).json({ ok: false, error: String((e as Error).message) }); }
-});
-router.get('/api/board', async (_req, res) => {
-  const p = (await currentPlayer()) ?? { id: 'anon', name: 'guest' };
-  res.json(await board(redisStore, p, utcDateString()));
-});
-
-app.use(router);
+const app = createApp({ store: redisStore, currentPlayer, today: () => utcDateString() });
 const server = createServer(app);
 server.on('error', (err) => console.error(`server error; ${err.stack}`));
 server.listen(getServerPort());

@@ -8,9 +8,20 @@ export interface GameApi {
   canBrowseDays: boolean;
 }
 
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`server returned ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
 export const httpApi: GameApi = {
   canBrowseDays: false,
-  day: async () => (await fetch('/api/day')).json(),
-  submit: async (req) => (await fetch('/api/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) })).json(),
-  board: async () => (await fetch('/api/board')).json(),
+  day: async () => getJson<DayResponse>('/api/day'),
+  submit: async (req) => {
+    const res = await fetch('/api/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) });
+    const body = await res.json().catch(() => null) as SubmitResponse | null;
+    // 401/429/400 carry a JSON {ok:false,error}; anything unreadable becomes a friendly error.
+    return body && typeof body === 'object' && 'ok' in body ? body : { ok: false, error: `Server error (${res.status})` };
+  },
+  board: async () => getJson<BoardResponse>('/api/board'),
 };

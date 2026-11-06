@@ -16,6 +16,9 @@ const k = {
   meta: (d: string) => `pp:${d}:meta`,
 };
 
+/** Corrupt/missing numeric Redis values read as null instead of NaN. */
+const num = (v: string | undefined): number | null => { if (v === undefined) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+
 export interface Player { id: string; name: string }
 
 async function withLock<T>(store: Store, key: string, fn: () => Promise<T>): Promise<T> {
@@ -29,8 +32,8 @@ async function withLock<T>(store: Store, key: string, fn: () => Promise<T>): Pro
 }
 
 export async function community(store: Store, date: string): Promise<CommunityState> {
-  const total = Number((await store.get(k.communityTotal(date))) ?? 0);
-  const contributors = Number((await store.get(k.contributors(date))) ?? 0);
+  const total = num(await store.get(k.communityTotal(date))) ?? 0;
+  const contributors = num(await store.get(k.contributors(date))) ?? 0;
   return {
     total, contributors, milestones: MILESTONES,
     unlocked: MILESTONES.filter((m) => total >= m.at).map((m) => m.decoration),
@@ -42,10 +45,10 @@ export async function community(store: Store, date: string): Promise<CommunitySt
 export async function getDay(store: Store, player: Player, date: string): Promise<DayResponse> {
   await store.set(k.meta(date), JSON.stringify({ seed: dailySeed(date), rulesVersion: RULES_VERSION, cutoff: cutoffFor(date) }), { nx: true });
   const best = await store.get(k.best(date, player.id));
-  const attempts = Number((await store.get(k.attempts(date, player.id))) ?? 0);
+  const attempts = num(await store.get(k.attempts(date, player.id))) ?? 0;
   return {
     date, rulesVersion: RULES_VERSION, seed: dailySeed(date), cutoffUtc: cutoffFor(date), kit: kitForDate(date),
-    playerBest: best === undefined ? null : Number(best), attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts),
+    playerBest: num(best), attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts),
   };
 }
 
@@ -59,12 +62,12 @@ export async function submit(store: Store, player: Player, body: unknown, today:
 
   return withLock(store, k.lock(date, player.id), async (): Promise<SubmitResponse> => {
     // Any non-empty submit for an open day counts as a try, valid or not. Stop counting once the limit is hit.
-    const used = Number((await store.get(k.attempts(date, player.id))) ?? 0);
+    const used = num(await store.get(k.attempts(date, player.id))) ?? 0;
     if (used >= MAX_ATTEMPTS_PER_DAY) return { ok: false, error: 'attempt limit reached for today', attemptsLeft: 0 };
     const attempts = await store.incrBy(k.attempts(date, player.id), 1);
     if (!result.ok) return { ok: false, error: result.error, attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts) };
     const prevRaw = await store.get(k.best(date, player.id));
-    const prev = prevRaw === undefined ? null : Number(prevRaw);
+    const prev = num(prevRaw);
     const score = result.score.total;
     const improved = prev === null || score > prev;
     if (improved) {
@@ -99,7 +102,7 @@ export async function board(store: Store, player: Player, date: string, n = 5): 
   const top = await store.zTop(k.board(date), n);
   const best = await store.get(k.best(date, player.id));
   return {
-    date, community: await community(store, date), playerBest: best === undefined ? null : Number(best),
+    date, community: await community(store, date), playerBest: num(best),
     top: await Promise.all(top.map(async (t, i) => ({
       rank: i + 1, score: t.score,
       player: (await store.get(k.name(date, t.member))) ?? 'gardener',

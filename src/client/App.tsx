@@ -107,8 +107,10 @@ export function App({ api }: { api: GameApi }) {
     try {
       const res = await api.submit({ date: day.date, placements });
       setResult(res);
-      if (res.ok) setBoardData(await api.board(day.date));
+      if (res.ok) api.board(day.date).then(setBoardData).catch(() => { /* keep previous park view */ });
       else setToast(res.error);
+    } catch {
+      setToast('Couldn’t reach the garden server — try again');
     } finally { setBusy(false); }
   };
   const officialBest = result?.ok ? result.best : day.playerBest;
