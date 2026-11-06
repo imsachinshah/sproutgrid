@@ -66,7 +66,7 @@ export async function submit(store: Store, player: Player, body: unknown, today:
     const improved = prev === null || score > prev;
     if (improved) {
       await store.set(k.best(date, player.id), String(score));
-      await store.set(k.layout(date, player.id), JSON.stringify(b!.placements as Placement[]));
+      await store.set(k.layout(date, player.id), JSON.stringify((b!.placements as Placement[]).map(({ pieceId, rotation, flip, row, col }) => ({ pieceId, rotation, flip, row, col }))));
       await store.set(k.name(date, player.id), player.name);
       await store.zAdd(k.board(date), player.id, score);
       const delta = Math.min(score, CONTRIBUTION_CAP) - Math.min(prev ?? 0, CONTRIBUTION_CAP);
