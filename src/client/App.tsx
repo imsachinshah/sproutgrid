@@ -5,6 +5,7 @@ import { shiftDate, utcDateString } from '../shared/daily';
 import { BOARD_SIZE, PLANT_INFO, POINTS } from '../shared/rules';
 import type { BoardResponse, DayResponse, Kit, Placement, SubmitResponse } from '../shared/types';
 import { PlantArt, SunArt, WaterArt } from './PlantArt';
+import { loadDayAndBoard } from './load';
 import { parseSavedLayout, safeStorageGet, safeStorageSet, type Orient } from './saved';
 import { CONTRIBUTION_CAP } from '../shared/rules';
 
@@ -44,13 +45,12 @@ export function App({ api }: { api: GameApi }) {
   useEffect(() => {
     let live = true;
     setLoadError('');
-    api.day(date).then((d) => {
-      if (!live) return;
+    loadDayAndBoard(api, date, () => live, (d) => {
       const saved = parseSavedLayout(d.kit, safeStorageGet(saveKey(d.date)));
       setDay(d);
       setPlacements(saved.placements); setOrient(saved.orient);
       setHistory([]); setResult(null); setBoardData(null); setSelected(d.kit.pieces[0]!.id);
-    }).catch((e: unknown) => { if (live) setLoadError(e instanceof Error ? e.message : String(e)); });
+    }, setBoardData).catch((e: unknown) => { if (live) setLoadError(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
   }, [api, date, reload]);
 
