@@ -25,7 +25,18 @@ async function currentPlayer(): Promise<Player | null> {
   return { id, name };
 }
 
-const app = createApp({ store: redisStore, currentPlayer, today: () => utcDateString() });
+const app = createApp({
+  store: redisStore, currentPlayer, today: () => utcDateString(),
+  createPost: async (title) => {
+    const subredditName = context.subredditName;
+    if (!subredditName) throw new Error('no subreddit in context');
+    const post = await reddit.submitCustomPost({
+      subredditName, title, entry: 'default',
+      textFallback: { text: 'Pocket Plot is a daily garden puzzle. Open this post in the Reddit app or on the web to play.' },
+    });
+    return { id: post.id, url: post.url };
+  },
+});
 const server = createServer(app);
 server.on('error', (err) => console.error(`server error; ${err.stack}`));
 server.listen(getServerPort());

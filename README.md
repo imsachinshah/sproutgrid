@@ -39,8 +39,15 @@ npx devvit login           # interactive browser login, required once
 npm run playtest           # build + devvit playtest (set dev.subreddit in devvit.json or DEVVIT_SUBREDDIT)
 npm run upload             # build + devvit upload
 ```
-Not done yet: a menu item / trigger to create the daily post (`reddit.submitCustomPost`), an app icon
-(`marketingAssets`), and review against https://developers.reddit.com/docs/devvit_rules before publishing.
+**Starting a day's game:** moderators get a subreddit menu item **“Create today's Pocket Plot”**
+(`devvit.json` → `menu`, handled at `/internal/menu/create-daily-post` in `src/server/app.ts`). It calls
+`reddit.submitCustomPost` once per UTC day (title “Pocket Plot · YYYY-MM-DD — make a clever little garden in 90
+seconds”), stores the post under `pp:{d}:post`, and on repeat clicks just opens the existing post. Nothing is posted
+automatically and no comments are made.
+
+**App icon:** `assets/icon.png` (original 1024×1024 PNG, ~78 KB), wired via `marketingAssets.icon`.
+
+Not done yet: review against https://developers.reddit.com/docs/devvit_rules before publishing.
 
 ## Server and fairness
 - Daily kit = deterministic function of UTC date + `RULES_VERSION` (`src/shared/daily.ts`); 30 kits
@@ -60,6 +67,7 @@ Not done yet: a menu item / trigger to create the daily post (`reddit.submitCust
 | `pp:{d}:lock:{userId}` | short-lived (5 s) submit lock |
 | `pp:{d}:leaderboard` | sorted set userId → best score |
 | `pp:{d}:community:total` / `contributors` | park progress |
+| `pp:{d}:post` (+ short `:lock`) | the day's created post id/url, so the menu doesn't double-post |
 
 ## Layout
 `src/shared` game logic & API types · `src/server` core logic, store interface, Devvit entry · `src/client` React UI
