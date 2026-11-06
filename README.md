@@ -43,8 +43,8 @@ Not done yet: a menu item / trigger to create the daily post (`reddit.submitCust
 (`marketingAssets`), and review against https://developers.reddit.com/docs/devvit_rules before publishing.
 
 ## Server and fairness
-- Daily kit = deterministic function of UTC date + `RULES_VERSION` (`src/shared/daily.ts`); 7 hand-authored kits
-  (`src/shared/kits.ts`), each proven fully solvable by a test.
+- Daily kit = deterministic function of UTC date + `RULES_VERSION` (`src/shared/daily.ts`); 30 kits
+  (`src/shared/kits.ts`; 7 hand-authored, 23 generated then verified; any 30 consecutive days never repeat), each proven fully solvable by a test.
 - Submissions send only placements. The server replays them, rejecting unknown/duplicate pieces, out-of-bounds,
   overlaps and feature tiles, then computes the score itself. Client-sent scores or usernames are ignored.
 - Player identity comes from Devvit `context.userId` (mock id in preview). Only today's date is accepted on Devvit.

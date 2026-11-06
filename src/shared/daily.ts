@@ -14,13 +14,10 @@ export function hash32(s: string): number {
   return h >>> 0;
 }
 export function dailySeed(date: string, version = RULES_VERSION): string { return `pocket-plot:v${version}:${date}`; }
-/** Deterministic kit for a UTC day: consecutive days walk a seed-shuffled rotation of all kits. */
+/** Deterministic kit for a UTC day: a version-seeded offset into the kit list, so any run of KITS.length consecutive days never repeats. */
 export function kitForDate(date: string, version = RULES_VERSION): Kit {
   const day = Math.floor(Date.parse(date + 'T00:00:00Z') / 86400000);
-  const cycle = Math.floor(day / KITS.length);
-  const order = KITS.map((_, i) => i);
-  let s = hash32(`pocket-plot:v${version}:cycle${cycle}`);
-  for (let i = order.length - 1; i > 0; i--) { s = Math.imul(s ^ (s >>> 15), 2246822507) >>> 0; const j = s % (i + 1); [order[i], order[j]] = [order[j]!, order[i]!]; }
-  return KITS[order[((day % KITS.length) + KITS.length) % KITS.length]!]!;
+  const offset = hash32(`pocket-plot:v${version}`) % KITS.length;
+  return KITS[(((day + offset) % KITS.length) + KITS.length) % KITS.length]!;
 }
 export function cutoffFor(date: string): string { return shiftDate(date, 1) + 'T00:00:00.000Z'; }

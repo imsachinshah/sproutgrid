@@ -45,7 +45,9 @@ describe('scoring', () => {
 
 describe('daily kits', () => {
   it('every kit is solvable and has six distinct plants', () => {
-    expect(KITS.length).toBeGreaterThanOrEqual(7);
+    expect(KITS.length).toBe(30);
+    expect(new Set(KITS.map((k) => k.name)).size).toBe(30);
+    expect(new Set(KITS.map((k) => JSON.stringify([k.sun, k.water, k.pieces]))).size).toBe(30);
     for (const k of KITS) {
       expect(new Set(k.pieces.map((p) => p.plant)).size).toBe(6);
       expect(solveKit(k)).not.toBeNull();
@@ -55,6 +57,9 @@ describe('daily kits', () => {
     expect(dailySeed('2026-11-06')).toBe('pocket-plot:v1:2026-11-06');
     expect(kitForDate('2026-11-06').id).toBe(kitForDate('2026-11-06').id);
     const week = new Set(Array.from({ length: 7 }, (_, i) => kitForDate(shiftDate('2026-11-02', i)).id));
-    expect(week.size).toBeGreaterThanOrEqual(5);
+    expect(week.size).toBe(7);
+    const month = new Set(Array.from({ length: 30 }, (_, i) => kitForDate(shiftDate('2026-11-17', i)).id));
+    expect(month.size).toBe(30);
+    expect(kitForDate('2026-11-06').id).toBe(kitForDate(shiftDate('2026-11-06', 30)).id);
   });
 });
