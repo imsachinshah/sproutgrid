@@ -54,16 +54,17 @@ export function App({ api }: { api: GameApi }) {
     return () => { live = false; };
   }, [api, date, reload]);
 
-  useEffect(() => { if (day) safeStorageSet(saveKey(day.date), JSON.stringify({ placements, orient })); }, [day, placements, orient]);
+  useEffect(() => { if (day && day.date === date) safeStorageSet(saveKey(day.date), JSON.stringify({ placements, orient })); }, [day, date, placements, orient]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 1800); return () => clearTimeout(t); }, [toast]);
 
   const kit = day?.kit;
   const grid = useMemo(() => (kit ? buildGrid(kit, placements) : null), [kit, placements]);
+  // Should be impossible after parseSavedLayout, but never hang: reset an invalid board to empty (outside render).
+  useEffect(() => { if (grid && !grid.ok) { setPlacements([]); setHistory([]); } }, [grid]);
   const live = kit && grid?.ok ? scoreGrid(kit, grid.grid) : null;
   if (loadError) return <div className="loading"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
   if (!day || !kit || !grid) return <div className="loading">Unpacking seeds…</div>;
-  if (!grid.ok || !live) { // should be impossible after parseSavedLayout, but never hang: reset to an empty board
-    setPlacements([]); setHistory([]);
+  if (!grid.ok || !live) { // reset happens in the effect above; show loading for that one frame
     return <div className="loading">Unpacking seeds…</div>;
   }
 
@@ -179,7 +180,7 @@ export function App({ api }: { api: GameApi }) {
     </section>
 
     <button className="submit" onClick={doSubmit} disabled={busy}>{busy ? 'Checking…' : 'Submit garden'}</button>
-    <p className="note">Official score: {officialBest ?? '—'} {officialBest !== null && '(server-validated best)'} · {result?.ok ? result.attemptsLeft : day.attemptsLeft} tries left today</p>
+    <p className="note">Official score: {officialBest ?? '—'} {officialBest !== null && '(server-validated best)'} · {result?.attemptsLeft ?? day.attemptsLeft} tries left today</p>
 
     {result?.ok && <section className="result">
       <h2>{result.improved ? 'New best garden! 🌼' : `Nice — your best is still ${result.best}`}</h2>

@@ -31,5 +31,5 @@ export interface CommunityState {
 }
 export type SubmitResponse =
   | { ok: true; score: ScoreBreakdown; best: number; improved: boolean; community: CommunityState; attemptsLeft: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; attemptsLeft?: number };
 export interface BoardResponse { date: string; top: TopLayout[]; community: CommunityState; playerBest: number | null }

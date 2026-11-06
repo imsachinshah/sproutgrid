@@ -56,11 +56,13 @@ export async function submit(store: Store, player: Player, body: unknown, today:
   if (!allowAnyDate && date !== today) return { ok: false, error: "this day's garden has closed" };
   if (!Array.isArray(b?.placements) || b.placements.length === 0) return { ok: false, error: 'Place at least one plant before submitting' };
   const result = scorePlacements(kitForDate(date), b?.placements);
-  if (!result.ok) return { ok: false, error: result.error };
 
-  return withLock(store, k.lock(date, player.id), async () => {
+  return withLock(store, k.lock(date, player.id), async (): Promise<SubmitResponse> => {
+    // Any non-empty submit for an open day counts as a try, valid or not. Stop counting once the limit is hit.
+    const used = Number((await store.get(k.attempts(date, player.id))) ?? 0);
+    if (used >= MAX_ATTEMPTS_PER_DAY) return { ok: false, error: 'attempt limit reached for today', attemptsLeft: 0 };
     const attempts = await store.incrBy(k.attempts(date, player.id), 1);
-    if (attempts > MAX_ATTEMPTS_PER_DAY) return { ok: false as const, error: 'attempt limit reached for today' };
+    if (!result.ok) return { ok: false, error: result.error, attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts) };
     const prevRaw = await store.get(k.best(date, player.id));
     const prev = prevRaw === undefined ? null : Number(prevRaw);
     const score = result.score.total;
@@ -81,6 +83,18 @@ export async function submit(store: Store, player: Player, body: unknown, today:
   });
 }
 
+/** Corrupt stored layouts must never break /api/board: anything unreadable becomes []. */
+export function safeLayout(raw: string | undefined): Placement[] {
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!Array.isArray(v)) return [];
+    return v.filter((p): p is Placement => !!p && typeof p === 'object' && typeof p.pieceId === 'string' &&
+      Number.isInteger(p.rotation) && typeof p.flip === 'boolean' && Number.isInteger(p.row) && Number.isInteger(p.col))
+      .map(({ pieceId, rotation, flip, row, col }) => ({ pieceId, rotation, flip, row, col }));
+  } catch { return []; }
+}
+
 export async function board(store: Store, player: Player, date: string, n = 5): Promise<BoardResponse> {
   const top = await store.zTop(k.board(date), n);
   const best = await store.get(k.best(date, player.id));
@@ -89,7 +103,7 @@ export async function board(store: Store, player: Player, date: string, n = 5): 
     top: await Promise.all(top.map(async (t, i) => ({
       rank: i + 1, score: t.score,
       player: (await store.get(k.name(date, t.member))) ?? 'gardener',
-      placements: JSON.parse((await store.get(k.layout(date, t.member))) ?? '[]') as Placement[],
+      placements: safeLayout(await store.get(k.layout(date, t.member))),
     }))),
   };
 }

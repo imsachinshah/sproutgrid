@@ -37,7 +37,7 @@ describe('submissions', () => {
     const r = await submit(s, alice, { date, placements: full.slice(0, 1), score: 99999, userId: 'mallory' }, date);
     expect(r.ok && r.score.total).toBeLessThan(1000);
     const bad = await submit(s, alice, { date, placements: [full[0], full[0]] }, date);
-    expect(bad.ok).toBe(false);
+    expect(bad).toMatchObject({ ok: false, attemptsLeft: MAX_ATTEMPTS_PER_DAY - 2 }); // invalid non-empty submit uses a try
     expect((await submit(s, alice, { date: '2026-11-05', placements: full }, date)).ok).toBe(false); // closed day
   });
   it('serialises concurrent submits atomically', async () => {
@@ -50,6 +50,6 @@ describe('submissions', () => {
   it('rate-limits attempts', async () => {
     const s = new MemoryStore();
     for (let i = 0; i < MAX_ATTEMPTS_PER_DAY; i++) expect((await submit(s, alice, { date, placements: full.slice(0, 1) }, date)).ok).toBe(true);
-    expect(await submit(s, alice, { date, placements: full.slice(0, 1) }, date)).toEqual({ ok: false, error: 'attempt limit reached for today' });
+    expect(await submit(s, alice, { date, placements: full.slice(0, 1) }, date)).toEqual({ ok: false, error: 'attempt limit reached for today', attemptsLeft: 0 });
   });
 });
