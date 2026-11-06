@@ -1,0 +1,9 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "pocket-plot",
+  "post": { "dir": "dist/client", "entrypoints": { "default": { "entry": "index.html", "height": "tall" } } },
+  "server": { "dir": "dist/server", "entry": "index.js" },
+  "permissions": { "redis": true, "reddit": { "enable": true } },
+  "scripts": { "build": "npm run build:devvit", "dev": "npm run build:devvit" },
+  "sourceIgnores": ["dist/preview/", "coverage/"]
+}
