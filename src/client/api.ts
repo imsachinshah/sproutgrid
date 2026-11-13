@@ -1,12 +1,16 @@
 import type { BoardResponse, DayResponse, SubmitRequest, SubmitResponse } from '../shared/types';
 
+export interface CommentResult { ok: boolean; posted?: boolean; id?: string; message?: string; error?: string }
+export interface SubscribeResult { ok: boolean; subscribed?: boolean; subredditName?: string; preview?: boolean; error?: string }
+
 export interface GameApi {
   /** Only the local preview honours `date`; the Devvit server always serves today (UTC). */
   day(date?: string): Promise<DayResponse>;
   submit(req: SubmitRequest): Promise<SubmitResponse>;
   board(date?: string): Promise<BoardResponse>;
   report(date: string, note: string): Promise<{ ok: boolean; error?: string }>;
-  commentScore(date: string, text: string): Promise<{ ok: boolean; error?: string }>;
+  commentScore(date: string, text: string, note?: string): Promise<CommentResult>;
+  subscribe(): Promise<SubscribeResult>;
   canBrowseDays: boolean;
 }
 
@@ -28,5 +32,6 @@ export const httpApi: GameApi = {
   submit: async (req) => postJson<SubmitResponse>('/api/submit', req, 'Server error'),
   board: async () => getJson<BoardResponse>('/api/board'),
   report: (date, note) => postJson('/api/report', { date, note }, 'Could not send report'),
-  commentScore: (date, text) => postJson('/api/comment', { date, text }, 'Could not comment'),
+  commentScore: (date, text, note) => postJson('/api/comment', { date, text, note }, 'Could not comment'),
+  subscribe: () => postJson('/api/subscribe', {}, 'Could not subscribe'),
 };

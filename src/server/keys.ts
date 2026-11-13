@@ -14,7 +14,14 @@ export const k = {
   post: (d: string) => `pp:${d}:post`,
   postLock: (d: string) => `pp:${d}:post:lock`,
   index: (d: string) => `pp:${d}:index`,
+  sticky: (d: string) => `pp:${d}:sticky`,
 };
+
+export const streakKey = (userId: string) => `pp:streak:${userId}`;
+export const subscribedKey = (userId: string) => `pp:subscribed:${userId}`;
+export const flairKey = (userId: string) => `pp:flair:${userId}`;
+export const snooKey = (username: string) => `pp:snoo:${username}`;
+
 
 export const postMapKey = (postId: string) => `pp:post:${postId.trim()}`;
 export const commentMapKey = (commentId: string) => `pp:comment:${commentId.trim()}`;

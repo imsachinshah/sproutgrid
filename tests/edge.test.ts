@@ -77,9 +77,10 @@ describe('scoring edge cases', () => {
 });
 
 describe('kits and daily seed', () => {
-  it('30 unique, solvable kits with 6 pieces, ids/names unique, features in bounds and not overlapping', () => {
-    expect(KITS.length).toBe(30);
-    expect(new Set(KITS.map((k) => k.id)).size).toBe(30);
+  it('unique, solvable kits with 6 pieces, ids/names unique, features in bounds and not overlapping', () => {
+    expect(KITS.length).toBe(60);
+    expect(new Set(KITS.map((k) => k.id)).size).toBe(KITS.length);
+    expect(new Set(KITS.map((k) => k.name)).size).toBe(KITS.length);
     for (const k of KITS) {
       expect(k.pieces.length).toBe(6);
       expect(k.companions[0]).not.toBe(k.companions[1]);
@@ -89,10 +90,10 @@ describe('kits and daily seed', () => {
       expect(buildGrid(k, sol).ok).toBe(true);
     }
   });
-  it('every 30-day window covers all kits; same date always same kit/seed', () => {
+  it('every full cycle covers all kits; same date always same kit/seed', () => {
     for (const start of ['2026-01-01', '2026-11-06', '2028-02-15']) {
-      const ids = Array.from({ length: 30 }, (_, i) => kitForDate(shiftDate(start, i)).id);
-      expect(new Set(ids).size).toBe(30);
+      const ids = Array.from({ length: KITS.length }, (_, i) => kitForDate(shiftDate(start, i)).id);
+      expect(new Set(ids).size).toBe(KITS.length);
     }
     expect(dailySeed('2026-11-06')).toBe(dailySeed('2026-11-06'));
     expect(dailySeed('2026-11-06', 2)).not.toBe(dailySeed('2026-11-06'));

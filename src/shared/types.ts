@@ -21,15 +21,17 @@ export interface ScoreBreakdown {
 export interface DayResponse {
   date: string; rulesVersion: number; seed: string; cutoffUtc: string;
   kit: Kit; playerBest: number | null; attemptsLeft: number;
+  currentStreak: number; bestStreak: number;
+  subscribed: boolean; subredditName?: string;
 }
 export interface SubmitRequest { date: string; placements: Placement[] }
-export interface TopLayout { rank: number; player: string; score: number; placements: Placement[] }
+export interface TopLayout { rank: number; player: string; score: number; placements: Placement[]; snoovatarUrl?: string }
 export interface CommunityState {
   total: number; contributors: number;
   milestones: { at: number; decoration: string }[];
   unlocked: string[]; next: { at: number; decoration: string } | null;
 }
 export type SubmitResponse =
-  | { ok: true; score: ScoreBreakdown; best: number; improved: boolean; community: CommunityState; attemptsLeft: number }
+  | { ok: true; score: ScoreBreakdown; best: number; improved: boolean; community: CommunityState; attemptsLeft: number; currentStreak: number; bestStreak: number; flair?: string }
   | { ok: false; error: string; attemptsLeft?: number };
 export interface BoardResponse { date: string; top: TopLayout[]; community: CommunityState; playerBest: number | null }

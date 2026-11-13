@@ -1,9 +1,12 @@
 // Devvit Web server entry (bundled to CommonJS at dist/server/index.js).
+import { createTelemetryRouter } from '@devvit/analytics/server/reddit';
 import { context, createServer, getServerPort, reddit, redis } from '@devvit/web/server';
+import type { T1, T3 } from '@devvit/shared-types/tid.js';
 import { utcDateString } from '../shared/daily';
 import { POST_STYLES } from '../shared/postStyles';
+import { STICKY_COMMENT_TEXT, createApp, type CreatedPost } from './app';
 import type { Player } from './core';
-import { createApp } from './app';
+import { DAY_TTL_SECONDS, snooKey } from './keys';
 import type { Store } from './store';
 
 const redisStore: Store = {
@@ -18,6 +21,8 @@ const redisStore: Store = {
   zTop: async (key, count) => redis.zRange(key, 0, count - 1, { by: 'rank', reverse: true }),
   expire: (key, seconds) => redis.expire(key, seconds),
 };
+
+const tid = (id: string) => id as T1 | T3;
 
 /** Identity always comes from trusted Devvit context, never the request body. */
 async function currentPlayer(): Promise<Player | null> {
@@ -39,7 +44,44 @@ const app = createApp({
     });
     return { id: post.id, url: post.url };
   },
+  reddit: {
+    subredditName: () => context.subredditName,
+    pinScoreThread: async (post: CreatedPost) => {
+      const comment = await reddit.submitComment({ id: tid(post.id), text: STICKY_COMMENT_TEXT, runAs: 'APP' });
+      await comment.distinguish(true);
+      return comment.id;
+    },
+    commentAsUser: async (parentId, text) => {
+      const comment = await reddit.submitComment({ id: tid(parentId), text, runAs: 'USER' });
+      return { id: comment.id };
+    },
+    subscribe: () => reddit.subscribeToCurrentSubreddit(),
+    isModerator: async (username) => {
+      const subredditName = context.subredditName;
+      if (!subredditName || !username) return false;
+      const mods = await reddit.getModerators({ subredditName, username, limit: 10 }).all();
+      return mods.some((m) => m.username.toLowerCase() === username.toLowerCase());
+    },
+    setFlair: async (username, award) => {
+      const subredditName = context.subredditName;
+      if (!subredditName) return;
+      await reddit.setUserFlair({
+        username, subredditName, text: award.text,
+        backgroundColor: award.backgroundColor, textColor: award.textColor,
+      });
+    },
+    snoovatar: async (username) => {
+      const cached = await redisStore.get(snooKey(username));
+      if (cached === '-') return undefined;
+      if (cached) return cached;
+      const url = await reddit.getSnoovatarUrl(username);
+      await redisStore.set(snooKey(username), url ?? '-');
+      await redisStore.expire(snooKey(username), Math.min(DAY_TTL_SECONDS, 7 * 24 * 60 * 60));
+      return url;
+    },
+  },
 });
+app.use(createTelemetryRouter());
 const server = createServer(app);
 server.on('error', (err) => console.error(`server error; ${err.stack}`));
 server.listen(getServerPort());

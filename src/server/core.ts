@@ -1,8 +1,9 @@
 import { cutoffFor, dailySeed, isValidDate, kitForDate } from '../shared/daily';
 import { scorePlacements } from '../shared/game';
 import { CONTRIBUTION_CAP, MAX_ATTEMPTS_PER_DAY, MILESTONES, RULES_VERSION } from '../shared/rules';
+import { nextStreak, parseStreak, visibleStreak } from '../shared/streak';
 import type { BoardResponse, CommunityState, DayResponse, Placement, SubmitResponse } from '../shared/types';
-import { k } from './keys';
+import { DAY_TTL_SECONDS, k, streakKey, subscribedKey } from './keys';
 import { track } from './retention';
 import type { Store } from './store';
 
@@ -37,9 +38,12 @@ export async function getDay(store: Store, player: Player, date: string): Promis
   await track(store, date, k.meta(date));
   const best = await store.get(k.best(date, player.id));
   const attempts = num(await store.get(k.attempts(date, player.id))) ?? 0;
+  const streak = visibleStreak(parseStreak(await store.get(streakKey(player.id))), date);
+  const subscribed = (await store.get(subscribedKey(player.id))) === '1';
   return {
     date, rulesVersion: RULES_VERSION, seed: dailySeed(date), cutoffUtc: cutoffFor(date), kit: kitForDate(date),
     playerBest: num(best), attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts),
+    currentStreak: streak.currentStreak, bestStreak: streak.bestStreak, subscribed,
   };
 }
 
@@ -75,10 +79,14 @@ export async function submit(store: Store, player: Player, body: unknown, today:
       if (delta > 0) { await store.incrBy(k.communityTotal(date), delta); tracked.push(k.communityTotal(date)); }
       if (prev === null) { await store.incrBy(k.contributors(date), 1); tracked.push(k.contributors(date)); }
     }
+    const streak = nextStreak(parseStreak(await store.get(streakKey(player.id))), date);
+    await store.set(streakKey(player.id), JSON.stringify(streak));
+    await store.expire(streakKey(player.id), DAY_TTL_SECONDS);
     await track(store, date, ...tracked);
     return {
       ok: true as const, score: result.score, best: improved ? score : prev!, improved,
       community: await community(store, date), attemptsLeft: MAX_ATTEMPTS_PER_DAY - attempts,
+      currentStreak: streak.currentStreak, bestStreak: streak.bestStreak,
     };
   });
 }
@@ -95,15 +103,20 @@ export function safeLayout(raw: string | undefined): Placement[] {
   } catch { return []; }
 }
 
-export async function board(store: Store, player: Player, date: string, n = 5): Promise<BoardResponse> {
+export async function board(store: Store, player: Player, date: string, n = 5,
+  resolveAvatar?: (name: string) => Promise<string | undefined>): Promise<BoardResponse> {
   const top = await store.zTop(k.board(date), n);
   const best = await store.get(k.best(date, player.id));
   return {
     date, community: await community(store, date), playerBest: num(best),
-    top: await Promise.all(top.map(async (t, i) => ({
-      rank: i + 1, score: t.score,
-      player: (await store.get(k.name(date, t.member))) ?? 'gardener',
-      placements: safeLayout(await store.get(k.layout(date, t.member))),
-    }))),
+    top: await Promise.all(top.map(async (row, i) => {
+      const name = (await store.get(k.name(date, row.member))) ?? 'gardener';
+      const snoovatarUrl = resolveAvatar ? await resolveAvatar(name).catch(() => undefined) : undefined;
+      return {
+        rank: i + 1, score: row.score, player: name,
+        placements: safeLayout(await store.get(k.layout(date, row.member))),
+        ...(snoovatarUrl ? { snoovatarUrl } : {}),
+      };
+    })),
   };
 }

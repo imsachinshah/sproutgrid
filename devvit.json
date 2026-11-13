@@ -20,8 +20,13 @@
   "permissions": {
     "redis": true,
     "reddit": {
-      "enable": true
-    }
+      "enable": true,
+      "asUser": [
+        "SUBMIT_COMMENT",
+        "SUBSCRIBE_TO_SUBREDDIT"
+      ]
+    },
+    "journeys": true
   },
   "scripts": {
     "build": "npm run build:devvit",
@@ -47,6 +52,15 @@
   },
   "triggers": {
     "onPostDelete": "/internal/triggers/post-delete",
-    "onCommentDelete": "/internal/triggers/comment-delete"
+    "onCommentDelete": "/internal/triggers/comment-delete",
+    "onAppInstall": "/internal/triggers/app-install"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/cron/daily-post",
+        "cron": "0 0 * * *"
+      }
+    }
   }
 }

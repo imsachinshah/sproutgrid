@@ -15,6 +15,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@devvit/analytics": "^0.15.2",
     "@devvit/web": "^0.15.2",
     "express": "^4.22.3",
     "react": "^18.3.1",

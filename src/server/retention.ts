@@ -27,6 +27,12 @@ export async function recordPost(store: Store, date: string, post: { id: string;
   await track(store, date, k.post(date), ...maps);
 }
 
+export async function recordSticky(store: Store, date: string, commentId: string): Promise<void> {
+  await store.set(k.sticky(date), commentId);
+  await recordComment(store, commentId, { date, kind: 'sticky' });
+  await track(store, date, k.sticky(date), commentMapKey(commentId), ...idVariants(commentId).map(commentMapKey));
+}
+
 async function lookupMappedDate(store: Store, id: string, map: (id: string) => string): Promise<string | undefined> {
   for (const variant of idVariants(id)) {
     const date = await store.get(map(variant));
@@ -37,7 +43,7 @@ async function lookupMappedDate(store: Store, id: string, map: (id: string) => s
 
 export async function keysForDate(store: Store, date: string): Promise<string[]> {
   const listed = parseIndex(await store.get(k.index(date)));
-  const known = [k.index(date), k.meta(date), k.board(date), k.communityTotal(date), k.contributors(date), k.post(date), k.postLock(date)];
+  const known = [k.index(date), k.meta(date), k.board(date), k.communityTotal(date), k.contributors(date), k.post(date), k.postLock(date), k.sticky(date)];
   const postRaw = await store.get(k.post(date));
   const maps: string[] = [];
   if (postRaw) {
@@ -46,6 +52,8 @@ export async function keysForDate(store: Store, date: string): Promise<string[]>
       if (typeof post.id === 'string') maps.push(...idVariants(post.id).map(postMapKey));
     } catch { /* ignore corrupt post record */ }
   }
+  const stickyId = await store.get(k.sticky(date));
+  if (stickyId) maps.push(...idVariants(stickyId).map(commentMapKey));
   const top = await store.zTop(k.board(date), 1000);
   const userKeys = top.flatMap((t) => [k.best(date, t.member), k.layout(date, t.member), k.name(date, t.member), k.attempts(date, t.member), k.lock(date, t.member)]);
   return [...new Set([...listed, ...known, ...maps, ...userKeys])];

@@ -61,6 +61,10 @@ describe('daily post menu', () => {
     expect(cfg.post.entrypoints.game).toMatchObject({ entry: 'index.html' });
     expect(cfg.triggers.onPostDelete).toBe('/internal/triggers/post-delete');
     expect(cfg.triggers.onCommentDelete).toBe('/internal/triggers/comment-delete');
+    expect(cfg.triggers.onAppInstall).toBe('/internal/triggers/app-install');
+    expect(cfg.scheduler.tasks['daily-post']).toEqual({ endpoint: '/internal/cron/daily-post', cron: '0 0 * * *' });
+    expect(cfg.permissions.journeys).toBe(true);
+    expect(cfg.permissions.reddit.asUser).toEqual(['SUBMIT_COMMENT', 'SUBSCRIBE_TO_SUBREDDIT']);
   });
   it('custom post styles use #RRGGBBAA colors and a 512px tall height', () => {
     expect(POST_STYLES.backgroundColor).toMatch(POST_STYLE_COLOR);

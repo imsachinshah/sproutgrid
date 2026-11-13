@@ -9,7 +9,8 @@ const fakeApi = (boardImpl: () => Promise<any>) => {
     board: async (d) => { calls.push('board:' + d); return boardImpl(); },
     submit: async () => ({ ok: false, error: 'x' }),
     report: async () => ({ ok: true }),
-    commentScore: async () => ({ ok: false, error: 'x' }) };
+    commentScore: async () => ({ ok: false, error: 'x' }),
+    subscribe: async () => ({ ok: true, subscribed: true }) };
   return { api, calls };
 };
 const tick = () => new Promise((r) => setTimeout(r, 0));

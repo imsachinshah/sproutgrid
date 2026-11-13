@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameApi } from './api';
-import { buildGrid, isFeature, scoreGrid, transformCells } from '../shared/game';
+import { buildGrid, companionEdges, isFeature, scoreGrid, transformCells } from '../shared/game';
 import { shiftDate, utcDateString } from '../shared/daily';
 import { BOARD_SIZE, PLANT_INFO } from '../shared/rules';
 import type { BoardResponse, DayResponse, Placement, SubmitResponse } from '../shared/types';
 import { HowToPlay } from './HowToPlay';
+import { endJourney, interaction, progress, startJourney } from './journeys';
 import { loadDayAndBoard } from './load';
 import { PlantArt, SunArt, WaterArt } from './PlantArt';
 import { ReportModal } from './ReportModal';
@@ -39,6 +40,11 @@ export function App({ api }: { api: GameApi }) {
   const [showReport, setShowReport] = useState(false);
   const [soundOn, setSoundOn] = useState(soundEnabled);
   const [showTip, setShowTip] = useState(shouldShowFirstTip);
+  const [subscribed, setSubscribed] = useState(false);
+  const [previousUnlocked, setPreviousUnlocked] = useState<string[]>([]);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const journeyPlanted = useRef(false);
+
 
   useEffect(() => {
     let live = true;
@@ -49,6 +55,10 @@ export function App({ api }: { api: GameApi }) {
       setPlacements(saved.placements); setOrient(saved.orient);
       setHistory([]); setResult(null); setBoardData(null); setShowResult(false);
       setPreviousBest(d.playerBest);
+      setSubscribed(d.subscribed);
+      setPreviousUnlocked([]);
+      setFresh(new Set());
+      journeyPlanted.current = false;
       setSelected(d.kit.pieces[0]!.id);
     }, setBoardData).catch((e: unknown) => { if (live) setLoadError(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
@@ -56,11 +66,13 @@ export function App({ api }: { api: GameApi }) {
 
   useEffect(() => { if (day && day.date === date) safeStorageSet(saveKey(day.date), JSON.stringify({ placements, orient })); }, [day, date, placements, orient]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 1800); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!fresh.size) return; const t = setTimeout(() => setFresh(new Set()), 420); return () => clearTimeout(t); }, [fresh]);
 
   const kit = day?.kit;
   const grid = useMemo(() => (kit ? buildGrid(kit, placements) : null), [kit, placements]);
   useEffect(() => { if (grid && !grid.ok) { setPlacements([]); setHistory([]); } }, [grid]);
   const live = kit && grid?.ok ? scoreGrid(kit, grid.grid) : null;
+  const companions = kit && grid?.ok ? companionEdges(kit, grid.grid) : new Set<string>();
   if (loadError) return <div className="loading"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
   if (!day || !kit || !grid) return <div className="loading">Unpacking seeds…</div>;
   if (!grid.ok || !live) return <div className="loading">Unpacking seeds…</div>;
@@ -89,17 +101,22 @@ export function App({ api }: { api: GameApi }) {
     const v = buildGrid(kit, [...placements, p]);
     if (!v.ok) { setToast(v.error === 'pieces overlap' ? 'Not enough room there' : v.error === 'out of bounds' ? 'That would hang off the plot' : 'Plants can’t sit on sun or water'); blip('bad'); return; }
     const next = [...placements, p];
+    const cells = transformCells(kit.pieces.find((x) => x.id === selected)!.cells, p.rotation, p.flip);
+    setFresh(new Set(cells.map(([dr, dc]) => `${p.row + dr},${p.col + dc}`)));
     commit(next);
     blip('place');
     hideTip();
+    if (!journeyPlanted.current) { journeyPlanted.current = true; void startJourney(); }
+    void progress(next.length, kit.pieces.length);
     setSelected(kit.pieces.find((x) => !next.some((q) => q.pieceId === x.id))?.id ?? null);
   };
   const turn = (kind: 'rotate' | 'flip') => {
     if (!selected) return;
     const cur = o(selected);
     setOrient({ ...orient, [selected]: kind === 'rotate' ? { ...cur, rotation: (cur.rotation + 1) % 4 } : { ...cur, flip: !cur.flip } });
+    void interaction(kind);
   };
-  const undo = () => { const prev = history[history.length - 1]; if (!prev) return; setHistory(history.slice(0, -1)); setPlacements(prev); setResult(null); };
+  const undo = () => { const prev = history[history.length - 1]; if (!prev) return; setHistory(history.slice(0, -1)); setPlacements(prev); setResult(null); void interaction('undo'); };
   const doSubmit = async () => {
     setBusy(true);
     try {
@@ -109,9 +126,11 @@ export function App({ api }: { api: GameApi }) {
       if (res.ok) {
         blip('submit');
         setShowResult(true);
-        setDay({ ...day, playerBest: res.best, attemptsLeft: res.attemptsLeft });
+        setPreviousUnlocked(boardData?.community.unlocked ?? []);
+        setDay({ ...day, playerBest: res.best, attemptsLeft: res.attemptsLeft, currentStreak: res.currentStreak, bestStreak: res.bestStreak });
+        void endJourney({ complete: true, score: res.score.total, win: res.score.fullKit > 0 });
         api.board(day.date).then(setBoardData).catch(() => { /* keep previous park view */ });
-      } else setToast(res.error);
+      } else { setToast(res.error); void endJourney({ complete: false }); }
     } catch {
       setToast('Couldn’t reach the garden server — try again');
     } finally { setBusy(false); }
@@ -139,17 +158,24 @@ export function App({ api }: { api: GameApi }) {
     {showTip && <p className="hint">Pick a plant, tap a plot square — that square is the shape’s anchor.</p>}
     {toast && <div className="toast">{toast}</div>}
 
-    <div className="board" onMouseLeave={() => setHover(null)}>
+    <div className="board" style={{ touchAction: 'none' }}
+      onPointerDown={(e) => setHover(cellFromPoint(e, e.currentTarget))}
+      onPointerMove={(e) => setHover(cellFromPoint(e, e.currentTarget))}
+      onPointerLeave={() => setHover(null)}
+      onPointerCancel={() => setHover(null)}
+      onTouchStart={(e) => { const t = e.touches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
+      onTouchMove={(e) => { const t = e.touches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
+      onTouchEnd={(e) => { const t = e.changedTouches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}>
       {Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (_, i) => {
         const r = Math.floor(i / BOARD_SIZE), c = i % BOARD_SIZE;
         const cell = grid.grid.cells[r]![c];
         const sun = kit.sun.some(([a, b]) => a === r && b === c);
         const feature = isFeature(kit, r, c);
-        const g = ghost?.cells.has(`${r},${c}`);
-        return <button key={i} className={`cell ${feature ? (sun ? 'sun' : 'water') : 'soil'} ${g ? (ghost!.ok ? 'ghost' : 'ghost bad') : ''} ${cell && cell.pieceId === selected ? 'sel' : ''}`}
+        const key = `${r},${c}`;
+        const g = ghost?.cells.has(key);
+        const planted = !!cell;
+        return <button key={i} className={`cell ${feature ? (sun ? 'sun' : 'water') : 'soil'} ${g ? (ghost!.ok ? 'ghost' : 'ghost bad') : ''} ${cell && cell.pieceId === selected ? 'sel' : ''} ${planted && fresh.has(key) ? 'pop' : ''} ${companions.has(key) ? 'companion' : ''}`}
           style={cell ? { background: PLANT_INFO[cell.plant].color + '55' } : undefined}
-          onMouseEnter={() => setHover([r, c])}
-          onPointerMove={(e) => { if (e.pointerType !== 'mouse') setHover([r, c]); }}
           onClick={() => !feature && tapCell(r, c)} aria-label={`row ${r + 1} column ${c + 1}`}>
           {feature ? (sun ? <SunArt /> : <WaterArt />) : cell ? <PlantArt plant={cell.plant} /> : null}
         </button>;
@@ -160,7 +186,7 @@ export function App({ api }: { api: GameApi }) {
       <button onClick={() => turn('rotate')} disabled={!selected}>⟳ Rotate</button>
       <button onClick={() => turn('flip')} disabled={!selected}>⇋ Flip</button>
       <button onClick={undo} disabled={!history.length}>↶ Undo</button>
-      <button onClick={() => commit([])} disabled={!placements.length}>Clear</button>
+      <button onClick={() => { commit([]); void interaction('clear'); }} disabled={!placements.length}>Clear</button>
     </div>
 
     <div className="tray">
@@ -184,11 +210,24 @@ export function App({ api }: { api: GameApi }) {
       kit={kit} date={day.date} cutoffUtc={day.cutoffUtc} result={okResult}
       previousBest={previousBest} officialBest={officialBest} board={boardData} triesLeft={triesLeft}
       shareText={okResult ? shareLine(day.date, okResult.score) : `🌱 Pocket Plot ${day.date} — I grew a ${officialBest}-point garden. Can you beat it?`} api={api}
+      subredditName={day.subredditName} subscribed={subscribed}
+      currentStreak={day.currentStreak} bestStreak={day.bestStreak} previousUnlocked={previousUnlocked}
       onPlayAgain={() => setShowResult(false)}
       onReport={() => setShowReport(true)}
       onCloseShareToast={setToast}
+      onSubscribed={() => { setSubscribed(true); setDay({ ...day, subscribed: true }); }}
     />}
     {showHowTo && <HowToPlay onClose={() => setShowHowTo(false)} />}
     {showReport && <ReportModal api={api} date={day.date} onClose={() => setShowReport(false)} />}
   </div>;
+}
+
+function cellFromPoint(pt: { clientX: number; clientY: number }, el: HTMLElement): [number, number] | null {
+  const rect = el.getBoundingClientRect();
+  const size = rect.width / BOARD_SIZE;
+  if (size <= 0) return null;
+  const c = Math.floor((pt.clientX - rect.left) / size);
+  const r = Math.floor((pt.clientY - rect.top) / size);
+  if (r < 0 || c < 0 || r >= BOARD_SIZE || c >= BOARD_SIZE) return null;
+  return [r, c];
 }

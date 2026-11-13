@@ -3,6 +3,7 @@ import type { GameApi } from './api';
 import { loadDayAndBoard } from './load';
 import { KitPreview } from './MiniGrid';
 import { ParkBar } from './ParkView';
+import { startJourney } from './journeys';
 import { playTodaysGarden } from './play';
 import { ReportModal } from './ReportModal';
 import { shiftDate, utcDateString } from '../shared/daily';
@@ -45,7 +46,7 @@ export function Splash({ api }: { api: GameApi }) {
         <span>{day.date} (UTC)</span>
         {api.canBrowseDays && <button className="ghost" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
       </div>
-      <p className="kit-name"><b>{day.kit.name}</b></p>
+      <p className="kit-name"><b>{day.kit.name}</b>{day.currentStreak > 0 ? <> · 🔥 {day.currentStreak}-day streak</> : null}</p>
     </header>
     <KitPreview kit={day.kit} />
     {board && <ParkBar board={board} />}
@@ -54,7 +55,7 @@ export function Splash({ api }: { api: GameApi }) {
         : saved.placements.length ? <>Garden in progress · {day.attemptsLeft} tries today</>
         : <>{day.attemptsLeft} tries today</>}
     </p>
-    <button className="submit play-cta" onClick={(e) => { void playTodaysGarden(e.nativeEvent); }}>Play today’s garden</button>
+    <button className="submit play-cta" onClick={(e) => { void startJourney(); void playTodaysGarden(e.nativeEvent); }}>Play today’s garden</button>
     <button className="ghost report-link" onClick={() => setReport(true)}>Report a problem</button>
     {report && <ReportModal api={api} date={day.date} onClose={() => setReport(false)} />}
   </div>;

@@ -87,3 +87,21 @@ export function solveKit(kit: Kit): Placement[] | null {
   };
   return rec(0) ? out : null;
 }
+
+/** Cell keys that share a companion edge (for the in-plot glow). */
+export function companionEdges(kit: Kit, grid: Grid): Set<string> {
+  const [a, b] = kit.companions;
+  const out = new Set<string>();
+  for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) {
+    const cell = grid.cells[r]![c];
+    if (!cell) continue;
+    for (const [dr, dc] of [[0, 1], [1, 0]] as const) {
+      const n = grid.cells[r + dr]?.[c + dc];
+      if (n && ((cell.plant === a && n.plant === b) || (cell.plant === b && n.plant === a))) {
+        out.add(`${r},${c}`);
+        out.add(`${r + dr},${c + dc}`);
+      }
+    }
+  }
+  return out;
+}

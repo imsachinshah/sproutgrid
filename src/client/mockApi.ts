@@ -1,7 +1,8 @@
 // Local preview "server": the same core functions the Devvit server uses, over an in-memory store
 // that is snapshotted to localStorage so a refresh keeps bests, tries, park progress and top layouts.
 import { board, getDay, submit, type Player } from '../server/core';
-import { saveReport } from '../server/retention';
+import { subscribedKey } from '../server/keys';
+import { DAY_TTL_SECONDS, saveReport } from '../server/retention';
 import { MemoryStore } from '../server/store';
 import { kitForDate, utcDateString } from '../shared/daily';
 import { solveKit } from '../shared/game';
@@ -36,5 +37,14 @@ export const mockApi: GameApi = {
   },
   board: async (date = utcDateString()) => board(store, me(), date),
   report: async (date, note) => { const r = await saveReport(store, { date, userId: me().id, note }); persist(); return r; },
-  commentScore: async () => ({ ok: false, error: 'Score comments go live once Pocket Plot is uploaded to Reddit' }),
+  commentScore: async (_date, _text, _note) => ({
+    ok: true, posted: false,
+    message: 'On Reddit this would post as you, as a reply to today’s pinned score thread. In the local preview it is not sent.',
+  }),
+  subscribe: async () => {
+    await store.set(subscribedKey(me().id), '1');
+    await store.expire(subscribedKey(me().id), DAY_TTL_SECONDS);
+    persist();
+    return { ok: true, subscribed: true, preview: true };
+  },
 };

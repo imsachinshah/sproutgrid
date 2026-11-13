@@ -10,7 +10,7 @@ It is meant for anyone who likes a short daily puzzle. You do not need an accoun
 2. Pick a plant, then tap a square on the plot. That square is the shape’s anchor (its first, top-left-most cell). Rotate or flip before you place. Tap a planted piece to lift it.
 3. Score comes from planted cells, plants sitting next to sun or water, companion plants sharing an edge, and a small bonus if you place the whole kit. There is no timer and no speed bonus.
 4. You have 25 tries per day. Only your best official, server-checked score counts. Each person can add at most 100 points to that day’s community park.
-5. After you submit, you see one result card: your official score, whether it is a new best, how much you added to the park, tries left, and a countdown to the next UTC day. From there you can try again (if you have tries left), copy a spoiler-free share line, or later comment your score on the post. None of those sharing steps are required to play.
+5. After you submit, you see one result card: your official score, daily streak, whether it is a new best, how much you added to the park, tries left, and a countdown to the next UTC day. From there you can try again (if you have tries left), copy a spoiler-free share line, optionally comment your score as yourself, or subscribe to the community. None of those sharing steps are required to play.
 
 The feed shows a short splash card for the day (name, date, today’s plot, park progress). Tap **Play today’s garden** to open the full puzzle. The feed card itself does not scroll.
 
@@ -42,7 +42,7 @@ npm run build:devvit   # Reddit client + server bundle
 
 This app is built for a private upload and a playtest in a small public test subreddit. Do **not** submit it for publishing until you are asked to.
 
-Moderators get a subreddit menu item, **Create today's Pocket Plot**. It posts today’s interactive card once per UTC day (title “Pocket Plot · YYYY-MM-DD — make a clever little garden in 90 seconds”) and, if you click again the same day, it just opens the post that already exists. Nothing is posted automatically.
+A new daily post is created once per UTC day — automatically at midnight UTC, when the app is first installed, or from the moderator menu item **Create today's Pocket Plot**. The title is “Pocket Plot · YYYY-MM-DD — make a clever little garden in 90 seconds”. If today’s post already exists, a second click just opens it. When a post is created, the app also pins a comment where people can share their spoiler-free scores.
 
 After `devvit login`:
 
@@ -57,12 +57,12 @@ Use **Report a problem** in the splash, the play screen, or the result card. You
 
 ## Data we store, and how long
 
-Per UTC day we store the day’s kit seed, each player’s best score and layout, display name, try count, the leaderboard, park totals, and the day’s post id if a moderator created one. Problem reports include the short note and the player id so we can look into a bug.
+Per UTC day we store the day’s kit seed, each player’s best score and layout, display name, try count, the leaderboard, park totals, and the day’s post and pinned-comment ids. We also store a per-player daily streak, a subscribed flag, and the last garden flair we awarded. Problem reports include the short note and the player id so we can look into a bug.
 
-Daily and report keys expire within 30 days. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment my score” action (that Reddit posting step is being finished in a follow-up).
+Daily, report, and streak keys expire within 30 days. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment my score” action. Garden flair is never applied to moderators of the community, so a MOD flair is left alone.
 
 ## For reviewers
 
 - The game runs as a Devvit Web interactive post. The feed entry is a tall splash (`splash.html`); play happens in expanded mode (`index.html`).
 - Scoring is computed on the server from placements only. Client-sent scores and names are ignored.
-- There are 30 unique daily kits; any 30 consecutive UTC days never repeat a kit, and each kit is solvable.
+- There are 60 unique daily kits; any 60 consecutive UTC days never repeat a kit, and each kit is solvable.

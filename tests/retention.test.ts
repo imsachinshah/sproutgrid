@@ -100,12 +100,14 @@ describe('reports', () => {
   });
 });
 
-describe('comment stub', () => {
-  it('does not post a comment yet', async () => {
+describe('comment route', () => {
+  it('explains when today’s score thread is not up yet', async () => {
     const base = await listen(new MemoryStore());
     const res = await fetch(base + '/api/comment', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date, text: 'hi' }) });
-    expect(res.status).toBe(501);
-    expect((await res.json()).ok).toBe(false);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(String(body.error)).toMatch(/score thread/i);
   });
 });
 

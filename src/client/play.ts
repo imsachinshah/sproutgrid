@@ -21,6 +21,7 @@ function hasDevvitGlobal(): boolean {
  * The first argument must be the trusted click event.
  */
 export async function playTodaysGarden(event: MouseEvent, deps: PlayDeps = {}): Promise<void> {
+  void import('./journeys').then((m) => m.startJourney()).catch(() => {});
   const inDevvit = deps.inDevvit ?? hasDevvitGlobal();
   if (inDevvit) {
     const expand = deps.expand ?? (await loadExpandedMode());
