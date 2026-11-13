@@ -19,7 +19,7 @@ export function ReportModal({ api, date, onClose }: { api: GameApi; date: string
     <div>
       <h3 id="report-title">Report a problem</h3>
       {done ? <p>{done}</p> : <>
-        <p>Tell us what went wrong. This stays inside Pocket Plot — it is optional and never required to play. You can also message the moderators of this community on Reddit.</p>
+        <p>Tell us what went wrong. This stays inside SproutGrid — it is optional and never required to play. You can also message the moderators of this community on Reddit.</p>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Short description of the problem" />
         {error && <p className="note">{error}</p>}
       </>}

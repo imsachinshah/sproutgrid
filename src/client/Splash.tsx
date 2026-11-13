@@ -39,7 +39,7 @@ export function Splash({ api }: { api: GameApi }) {
 
   return <div className="splash">
     <header>
-      <h1>Pocket Plot</h1>
+      <h1>SproutGrid</h1>
       <p className="tag">Make a clever little garden in about 90 seconds.</p>
       <div className="dayrow">
         {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, -1))} aria-label="previous day">‹</button>}

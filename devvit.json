@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "pocket-plot",
+  "name": "sproutgrid",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -39,7 +39,7 @@
   "menu": {
     "items": [
       {
-        "label": "Create today's Pocket Plot",
+        "label": "Create today's SproutGrid",
         "description": "Post today's daily garden puzzle",
         "forUserType": "moderator",
         "location": "subreddit",

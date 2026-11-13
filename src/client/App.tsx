@@ -227,7 +227,7 @@ export function App({ api }: { api: GameApi }) {
     {showResult && officialBest !== null && <ResultCard
       kit={kit} date={day.date} cutoffUtc={day.cutoffUtc} result={okResult}
       previousBest={previousBest} officialBest={officialBest} board={boardData} triesLeft={triesLeft}
-      shareText={okResult ? shareLine(day.date, okResult.score) : `🌱 Pocket Plot ${day.date} — I grew a ${officialBest}-point garden. Can you beat it?`} api={api}
+      shareText={okResult ? shareLine(day.date, okResult.score) : `🌱 SproutGrid ${day.date} — I grew a ${officialBest}-point garden. Can you beat it?`} api={api}
       subredditName={day.subredditName} subscribed={subscribed}
       currentStreak={day.currentStreak} bestStreak={day.bestStreak} previousUnlocked={previousUnlocked}
       onPlayAgain={() => setShowResult(false)}

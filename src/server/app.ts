@@ -24,8 +24,8 @@ export interface AppDeps {
   reddit?: RedditActions;
 }
 
-export const dailyPostTitle = (date: string) => `Pocket Plot · ${date} — make a clever little garden in 90 seconds`;
-export const STICKY_COMMENT_TEXT = "Share today's Pocket Plot garden score under this thread!";
+export const dailyPostTitle = (date: string) => `SproutGrid · ${date} — make a clever little garden in 90 seconds`;
+export const STICKY_COMMENT_TEXT = "Share today's SproutGrid garden score under this thread!";
 
 /** Read a post or comment id from a Devvit trigger body (several field shapes are accepted). */
 export function triggerId(body: unknown, field: 'postId' | 'commentId'): string | null {
@@ -53,7 +53,7 @@ export async function ensureDailyPost(
     await recordPost(store, date, post);
     if (pinScoreThread) {
       try { await recordSticky(store, date, await pinScoreThread(post)); }
-      catch (e) { console.error('pocket-plot sticky comment failed', e); }
+      catch (e) { console.error('sproutgrid sticky comment failed', e); }
     }
     return { created: true, post };
   } finally { await store.del(k.postLock(date)); }
@@ -62,7 +62,7 @@ export async function ensureDailyPost(
 /** Express 4 does not catch rejected async handlers; without this a Redis error leaves the request hanging. */
 const safe = (fn: (req: Request, res: Response) => Promise<void>) => (req: Request, res: Response) => {
   fn(req, res).catch((e: unknown) => {
-    console.error('pocket-plot route error', e);
+    console.error('sproutgrid route error', e);
     if (!res.headersSent) res.status(500).json({ ok: false, error: 'Something went wrong, please try again' });
   });
 };
@@ -99,7 +99,7 @@ export function createApp({ store, currentPlayer, today, createPost, reddit: red
               await store.expire(flairKey(p.id), DAY_TTL_SECONDS);
               await rememberUserKeys(store, p.id, { keys: [flairKey(p.id)] });
               flair = award.text;
-            } catch (e) { console.error('pocket-plot flair failed', e); }
+            } catch (e) { console.error('sproutgrid flair failed', e); }
           }
         }
       }
@@ -121,9 +121,9 @@ export function createApp({ store, currentPlayer, today, createPost, reddit: red
     if (!result) { res.json({ showToast: 'Post creation is not available here' }); return; }
     if (result.busy) { res.json({ showToast: 'Already creating today’s post…' }); return; }
     if (!result.created) {
-      res.json({ showToast: `Today's Pocket Plot is already posted`, navigateTo: result.post.url }); return;
+      res.json({ showToast: `Today's SproutGrid is already posted`, navigateTo: result.post.url }); return;
     }
-    res.json({ showToast: { text: `Pocket Plot for ${today()} is live!`, appearance: 'success' }, navigateTo: result.post.url });
+    res.json({ showToast: { text: `SproutGrid for ${today()} is live!`, appearance: 'success' }, navigateTo: result.post.url });
   }));
   app.post('/internal/cron/daily-post', safe(async (_req, res) => {
     if (!createPost) { res.json({ ok: false, error: 'Post creation is not available here' }); return; }

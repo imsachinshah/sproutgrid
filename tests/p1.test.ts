@@ -42,7 +42,7 @@ describe('scheduler and sticky score thread', () => {
     const menu = await json('/internal/menu/create-daily-post');
     expect(menu.body.navigateTo).toBe('https://example.test/p/post');
     expect(titles).toHaveLength(1);
-    expect(STICKY_COMMENT_TEXT).toBe("Share today's Pocket Plot garden score under this thread!");
+    expect(STICKY_COMMENT_TEXT).toBe("Share today's SproutGrid garden score under this thread!");
   });
   it('keeps the daily post if the sticky comment fails', async () => {
     const { store, json } = await start({

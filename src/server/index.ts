@@ -40,7 +40,7 @@ const app = createApp({
     if (!subredditName) throw new Error('no subreddit in context');
     const post = await reddit.submitCustomPost({
       subredditName, title, entry: 'default',
-      textFallback: { text: 'Pocket Plot is a daily garden puzzle. Open this post in the Reddit app or on the web to play.' },
+      textFallback: { text: 'SproutGrid is a daily garden puzzle. Open this post in the Reddit app or on the web to play.' },
       styles: { ...POST_STYLES },
     });
     return { id: post.id, url: post.url };

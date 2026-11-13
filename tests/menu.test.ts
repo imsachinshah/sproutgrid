@@ -45,7 +45,7 @@ describe('daily post menu', () => {
     expect((await click()).navigateTo).toBe('ok');
   });
   it('title has no Reddit branding; devvit.json wires menu and icon', () => {
-    expect(dailyPostTitle('2026-11-06')).toMatch(/^Pocket Plot · 2026-11-06/);
+    expect(dailyPostTitle('2026-11-06')).toMatch(/^SproutGrid · 2026-11-06/);
     expect(dailyPostTitle('2026-11-06')).not.toMatch(/reddit|snoo/i);
     const cfg = JSON.parse(readFileSync('devvit.json', 'utf8'));
     expect(cfg.menu.items[0]).toMatchObject({ forUserType: 'moderator', location: 'subreddit', endpoint: '/internal/menu/create-daily-post' });

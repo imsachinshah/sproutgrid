@@ -1,5 +1,5 @@
 export const GAME_ENTRY = 'game';
-export const EXPANDED_TITLE = 'Pocket Plot';
+export const EXPANDED_TITLE = 'SproutGrid';
 
 export interface PlayDeps {
   /** True inside a Reddit webview (the `devvit` global is present). */

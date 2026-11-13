@@ -54,7 +54,7 @@ describe('daily kits', () => {
     }
   });
   it('seed and kit are stable per date and vary across a week', () => {
-    expect(dailySeed('2026-11-06')).toBe('pocket-plot:v1:2026-11-06');
+    expect(dailySeed('2026-11-06')).toBe('sproutgrid:v1:2026-11-06');
     expect(kitForDate('2026-11-06').id).toBe(kitForDate('2026-11-06').id);
     const week = new Set(Array.from({ length: 7 }, (_, i) => kitForDate(shiftDate('2026-11-02', i)).id));
     expect(week.size).toBe(7);

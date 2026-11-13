@@ -1,4 +1,4 @@
-# Pocket Plot
+# SproutGrid
 
 A daily garden-packing puzzle for Reddit. Everyone gets the same six plants and the same 6×6 plot each UTC day. You have about a minute and a half to make a clever little garden, submit it, and add your best official score to a shared community park.
 
@@ -42,7 +42,7 @@ npm run build:devvit   # Reddit client + server bundle
 
 This app is built for a private upload and a playtest in a small public test subreddit. Do **not** submit it for publishing until you are asked to.
 
-A new daily post is created once per UTC day — automatically at midnight UTC, when the app is first installed, or from the moderator menu item **Create today's Pocket Plot**. The title is “Pocket Plot · YYYY-MM-DD — make a clever little garden in 90 seconds”. If today’s post already exists, a second click just opens it. When a post is created, the app also pins a comment where people can share their spoiler-free scores.
+A new daily post is created once per UTC day — automatically at midnight UTC, when the app is first installed, or from the moderator menu item **Create today's SproutGrid**. The title is “SproutGrid · YYYY-MM-DD — make a clever little garden in 90 seconds”. If today’s post already exists, a second click just opens it. When a post is created, the app also pins a comment where people can share their spoiler-free scores.
 
 After `devvit login`:
 

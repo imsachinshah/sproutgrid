@@ -124,5 +124,5 @@ export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officia
 }
 
 export function shareLine(date: string, score: ScoreBreakdown): string {
-  return `🌱 Pocket Plot ${date} — I grew a ${score.total}-point garden (${score.placedPieces}/6 plants). Can you beat it?`;
+  return `🌱 SproutGrid ${date} — I grew a ${score.total}-point garden (${score.placedPieces}/6 plants). Can you beat it?`;
 }

@@ -1,7 +1,7 @@
 {
-  "name": "pocket-plot",
+  "name": "sproutgrid",
   "version": "1.0.0",
-  "description": "Pocket Plot — daily garden-packing puzzle for Reddit (Devvit Web)",
+  "description": "SproutGrid — daily garden-packing puzzle for Reddit (Devvit Web)",
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
