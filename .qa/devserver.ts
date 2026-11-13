@@ -1,0 +1,31 @@
+import express from 'express';
+import { createApp } from '../src/server/app';
+import { submit } from '../src/server/core';
+import { MemoryStore } from '../src/server/store';
+import { kitForDate } from '../src/shared/daily';
+import { solveKit, transformCells } from '../src/shared/game';
+const dir = process.argv[2]!; const port = Number(process.argv[3]); const latency = Number(process.argv[4] ?? 0);
+const store = new MemoryStore();
+const today = () => new Date().toISOString().slice(0, 10);
+const sol = solveKit(kitForDate(today()))!;
+for (let i = 0; i < 6; i++) await submit(store, { id: 'bot' + i, name: 'gardener_' + i }, { date: today(), placements: sol.slice(0, 6 - (i % 3)) }, today());
+let n = 0;
+let player = 't2_me';
+const app = createApp({ store, currentPlayer: async () => ({ id: player, name: player }), today });
+const outer = express();
+outer.use('/api', (_q, _s, next) => { n++; setTimeout(next, latency); });
+const submits = { n: 0 };
+outer.post('/api/submit', (_q, _s, next) => { submits.n++; next(); });
+outer.get('/__player', (q, s) => { player = String(q.query.id); submits.n = 0; s.json({ player }); });
+outer.get('/__stats', (_q, s) => { s.json({ apiCalls: n, submits: submits.n }); });
+outer.get('/__solution', (_q, s) => {
+  const kit = kitForDate(today());
+  s.json(sol.map((p) => {
+    const piece = kit.pieces.find((x) => x.id === p.pieceId)!;
+    const first = transformCells(piece.cells, p.rotation, p.flip)[0]!;
+    return { index: kit.pieces.indexOf(piece), rotation: p.rotation, flip: p.flip, anchor: [p.row + first[0], p.col + first[1]] };
+  }));
+});
+outer.use(app);
+outer.use(express.static(dir));
+outer.listen(port, () => console.log('listening', port));

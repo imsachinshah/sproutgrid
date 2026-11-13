@@ -7,7 +7,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p .",
     "build": "tsc -p . && vite build",
-    "build:devvit": "vite build --mode devvit && esbuild src/server/index.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/server/index.js",
+    "build:devvit": "vite build --mode devvit && esbuild src/server/index.ts --bundle --platform=node --format=cjs --target=node22 --minify --keep-names --legal-comments=none --outfile=dist/server/index.js",
     "playtest": "npm run build:devvit && devvit playtest",
     "upload": "npm run build:devvit && devvit upload"
   },
@@ -18,15 +18,14 @@
     "@devvit/analytics": "^0.15.2",
     "@devvit/web": "^0.15.2",
     "express": "^4.22.3",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "preact": "^10.29.8"
   },
   "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
     "@types/express": "^4.17.25",
     "@types/node": "^26.6.6",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
-    "@vitejs/plugin-react": "^4.7.0",
     "devvit": "^0.15.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",

@@ -9,14 +9,21 @@ function parseIndex(raw: string | undefined): string[] {
   } catch { return []; }
 }
 
-/** Remember a key for a UTC day and refresh its 30-day TTL. */
+/**
+ * Remember keys for a UTC day and give the touched keys (plus the index) a 30-day TTL.
+ * Only the keys passed in are expired, in parallel — not every key already in the index — so a
+ * busy day costs O(keys touched) Redis calls instead of O(all players' keys) on every request.
+ * The index is only rewritten when it actually gains a key.
+ */
 export async function track(store: Store, date: string, ...keys: string[]): Promise<void> {
   const uniq = [...new Set(keys.filter(Boolean))];
   if (!uniq.length) return;
   const index = k.index(date);
-  const next = [...new Set([...parseIndex(await store.get(index)), ...uniq, index])];
-  await store.set(index, JSON.stringify(next));
-  for (const key of next) await store.expire(key, DAY_TTL_SECONDS);
+  const prev = parseIndex(await store.get(index));
+  const known = new Set(prev);
+  const added = [...uniq, index].filter((key) => !known.has(key));
+  if (added.length) await store.set(index, JSON.stringify([...prev, ...added]));
+  await Promise.all([...new Set([...uniq, index])].map((key) => store.expire(key, DAY_TTL_SECONDS)));
 }
 
 export async function recordPost(store: Store, date: string, post: { id: string; url: string }): Promise<void> {

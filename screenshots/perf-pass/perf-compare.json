@@ -1,0 +1,48 @@
+{
+ "old.splash": {
+  "readyMs": 1528,
+  "lcpMs": 1496,
+  "dclMs": 1228,
+  "jsKB": 167.8,
+  "cssKB": 14.5,
+  "totalKB": 186,
+  "drag": null
+ },
+ "old.game": {
+  "readyMs": 1657,
+  "lcpMs": 1632,
+  "dclMs": 1317,
+  "jsKB": 187.1,
+  "cssKB": 14.5,
+  "totalKB": 205.3,
+  "drag": {
+   "scriptMs": 64,
+   "layouts": 120,
+   "styleRecalcs": 120,
+   "layoutMs": 20
+  }
+ },
+ "new.splash": {
+  "readyMs": 812,
+  "lcpMs": 788,
+  "dclMs": 543,
+  "jsKB": 37.3,
+  "cssKB": 4.6,
+  "totalKB": 45.9,
+  "drag": null
+ },
+ "new.game": {
+  "readyMs": 1015,
+  "lcpMs": 1004,
+  "dclMs": 729,
+  "jsKB": 66,
+  "cssKB": 13.5,
+  "totalKB": 83.6,
+  "drag": {
+   "scriptMs": 4,
+   "layouts": 120,
+   "styleRecalcs": 120,
+   "layoutMs": 14
+  }
+ }
+}

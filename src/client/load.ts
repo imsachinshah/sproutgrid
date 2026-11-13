@@ -10,5 +10,5 @@ export async function loadDayAndBoard(api: GameApi, date: string, isLive: () => 
   const d = await api.day(date);
   if (!isLive()) return;
   onDay(d);
-  api.board(d.date).then((b) => { if (isLive()) onBoard(b); }).catch(() => { /* park stays hidden */ });
+  api.board(d.date).then((b) => { if (isLive()) onBoard(b); }).catch((e: unknown) => { console.warn('SproutGrid: park failed to load', e); /* park stays hidden */ });
 }

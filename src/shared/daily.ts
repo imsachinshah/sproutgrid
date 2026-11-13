@@ -3,7 +3,11 @@ import { RULES_VERSION } from './rules';
 import type { Kit } from './types';
 
 export function utcDateString(d: Date = new Date()): string { return d.toISOString().slice(0, 10); }
-export function isValidDate(s: string): boolean { return /^\d{4}-\d{2}-\d{2}$/.test(s) && utcDateString(new Date(s + 'T00:00:00Z')) === s; }
+export function isValidDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && utcDateString(d) === s;
+}
 export function shiftDate(date: string, days: number): string {
   const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return utcDateString(d);
 }

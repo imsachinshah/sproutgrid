@@ -87,21 +87,20 @@ export function createApp({ store, currentPlayer, today, createPost, reddit: red
       const result = await submit(store, p, req.body, today());
       if (!result.ok) { res.json(result); return; }
       let flair: string | undefined;
-      const skip = shouldSkipModeratorFlair(await redditActions?.isModerator?.(p.name) === true);
-      if (!skip && redditActions?.setFlair) {
-        const award = pickFlair({ plots: 1, currentStreak: result.currentStreak, bestStreak: result.bestStreak, unlocked: result.community.unlocked });
-        if (award) {
-          const last = await store.get(flairKey(p.id));
-          if (last !== award.text) {
-            try {
-              await redditActions.setFlair(p.name, award);
-              await store.set(flairKey(p.id), award.text);
-              await store.expire(flairKey(p.id), DAY_TTL_SECONDS);
-              await rememberUserKeys(store, p.id, { keys: [flairKey(p.id)] });
-              flair = award.text;
-            } catch (e) { console.error('sproutgrid flair failed', e); }
+      // Cheapest checks first: only ask Reddit for the moderator list when the flair would actually change.
+      const award = redditActions?.setFlair
+        ? pickFlair({ plots: 1, currentStreak: result.currentStreak, bestStreak: result.bestStreak, unlocked: result.community.unlocked })
+        : null;
+      if (award && redditActions?.setFlair && (await store.get(flairKey(p.id))) !== award.text) {
+        try {
+          // A flair hiccup (including the moderator lookup) must never fail a valid submit.
+          if (!shouldSkipModeratorFlair(await redditActions.isModerator?.(p.name) === true)) {
+            await redditActions.setFlair(p.name, award);
+            await store.set(flairKey(p.id), award.text);
+            await Promise.all([store.expire(flairKey(p.id), DAY_TTL_SECONDS), rememberUserKeys(store, p.id, { keys: [flairKey(p.id)] })]);
+            flair = award.text;
           }
-        }
+        } catch (e) { console.error('sproutgrid flair failed', e); }
       }
       res.json(flair ? { ...result, flair } : result);
     } catch (e) {

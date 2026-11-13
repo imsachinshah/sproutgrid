@@ -1,0 +1,49 @@
+/* Shared by the inline splash and the expanded game: tokens, buttons, mini plot, park bar, modal. */
+:root {
+  color-scheme: light dark;
+  --soil:#c99a6b; --soil2:#b8875a; --ink:#3b2f22; --cream:#fbf5e6; --leaf:#2f6b32; --focus:#2c6a28; --sun:#ffd45e; --water:#5ea9c6;
+  font-family: ui-rounded, "Nunito", system-ui, sans-serif; color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(circle at top, #eaf6d9, #d6ebbd 60%, #c7e0a8); min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+header { text-align: center; }
+h1 { margin: 4px 0 0; font-size: 30px; color: var(--leaf); letter-spacing: .5px; }
+.tag { margin: 2px 0 8px; font-size: 14px; opacity: .8; }
+.dayrow { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14px; }
+button { font: inherit; border: none; border-radius: 14px; background: var(--leaf); color: white; padding: 10px 14px; min-height: 44px; cursor: pointer; font-weight: 700; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button.ghost { background: #ffffffaa; color: var(--leaf); border: 2px solid var(--leaf); }
+button.icon { min-height: 36px; min-width: 36px; padding: 6px 10px; font-size: 13px; }
+.submit { width: 100%; margin-top: 12px; font-size: 18px; min-height: 54px; background: #e07a3f; box-shadow: 0 4px 0 #b65a26; }
+.submit:disabled { box-shadow: none; }
+.note { text-align: center; font-size: 12px; opacity: .75; }
+.loading { text-align: center; padding: 60px 16px; }
+.streak-badge { margin: 0; font-size: 13px; font-weight: 700; color: var(--leaf); flex: 0 0 auto; }
+.bar { height: 14px; background: #c9b48a; border-radius: 999px; overflow: hidden; box-shadow: inset 0 1px 2px #00000022; }
+.bar div { height: 100%; background: linear-gradient(90deg, #7cc36b, #3f7d3a); }
+.park-bar .bar { margin-top: 2px; }
+.mini { display: grid; grid-template-columns: repeat(6, 9px); gap: 1px; background: #7a5a3a; padding: 3px; border-radius: 5px; }
+.mini span { width: 9px; height: 9px; background: var(--soil); border-radius: 2px; }
+.modal { position: fixed; inset: 0; z-index: 50; background: #0006; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.modal > div { background: var(--cream); border-radius: 18px; padding: 16px; max-width: 380px; width: 100%; max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
+.modal h3 { margin: 0 0 8px; color: var(--leaf); }
+.modal textarea { width: 100%; font: inherit; border: 2px solid #c9b99a; border-radius: 10px; padding: 8px; resize: vertical; }
+.controls { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+.controls button { flex: 1; white-space: nowrap; padding: 10px 8px; }
+blockquote { background: white; margin: 8px 0; padding: 10px; border-radius: 10px; font-size: 14px; }
+
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8f0d8; --cream: #1f2b1a; --leaf: #9ece7a; --focus: #c5e89a; --soil: #6a4a2e; --soil2: #55381f; --sun: #c9a227; --water: #3d7a8c; }
+  body { background: radial-gradient(circle at top, #2a3820, #1e2a18 60%, #162012); color: var(--ink); }
+  button:not(.ghost):not(.submit):not(.link-button):not(.piece):not(.cell) { color: #13200f; }
+  button.ghost { background: #1a2414cc; color: #c5e89a; border-color: #8fbe6a; }
+  .submit { color: #fff; }
+  .modal > div { color: var(--ink); }
+  blockquote, .modal textarea { background: #152014; color: var(--ink); border-color: #4a5c38; }
+  .bar { background: #3a4a2c; }
+  .mini { background: #3f2c18; box-shadow: inset 0 3px 0 #00000044, 0 4px 0 #2a1c10; }
+  .note, .tag { color: var(--ink); opacity: .92; }
+}

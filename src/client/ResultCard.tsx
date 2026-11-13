@@ -28,6 +28,13 @@ function ScoreTick({ value }: { value: number }) {
   return <b>{shown}</b>;
 }
 
+/** Ticking countdown in its own component, so the 1s timer re-renders one text node, not the whole card and park. */
+function Countdown({ until }: { until: string }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  return <>{formatCountdown(msUntil(until, now))}</>;
+}
+
 export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officialBest, board, triesLeft, shareText, api, subredditName, subscribed, currentStreak, bestStreak, previousUnlocked, onPlayAgain, onReport, onCloseShareToast, onSubscribed }: {
   kit: Kit; date: string; cutoffUtc: string;
   result: Extract<SubmitResponse, { ok: true }> | null;
@@ -47,7 +54,6 @@ export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officia
   onCloseShareToast: (msg: string) => void;
   onSubscribed: () => void;
 }) {
-  const [now, setNow] = useState(Date.now());
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentBusy, setCommentBusy] = useState(false);
   const [commentMsg, setCommentMsg] = useState('');
@@ -57,7 +63,6 @@ export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officia
   const [shareMsg, setShareMsg] = useState('');
   const [shareShown, setShareShown] = useState(false);
   const [commentDone, setCommentDone] = useState(false);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const score = result?.score;
   const added = result ? parkDelta(previousBest, result.score.total, result.improved) : 0;
   const justUnlocked = (board?.community.unlocked ?? result?.community.unlocked ?? []).filter((d) => !previousUnlocked.includes(d));
@@ -98,7 +103,7 @@ export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officia
         {result && added > 0 && <span>+{added} to the park</span>}
       </div>
       {justUnlocked.length > 0 && <p className={`park-flourish ${prefersReducedMotion() ? '' : 'pop'}`}>🏵️ Unlocked {justUnlocked.join(', ')}!</p>}
-      <p className="note">{triesLeft} tr{triesLeft === 1 ? 'y' : 'ies'} left today · next garden in {formatCountdown(msUntil(cutoffUtc, now))}</p>
+      <p className="note">{triesLeft} tr{triesLeft === 1 ? 'y' : 'ies'} left today · next garden in <Countdown until={cutoffUtc} /></p>
 
       <div className="result-actions">
         {triesLeft > 0 ? <button onClick={onPlayAgain}>{gap === 0 ? 'Back to my garden' : 'Improve score'}</button>
@@ -123,7 +128,7 @@ export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officia
                 const r = await api.commentScore(date, shareText, note);
                 setCommentMsg(r.ok ? (r.message ?? (r.posted ? 'Commented.' : 'Ready — on Reddit this would post as you.')) : (r.error ?? 'Could not comment'));
                 if (r.ok) setCommentDone(true);
-              } catch { setCommentMsg('Could not comment'); }
+              } catch (e) { console.warn('SproutGrid: comment failed', e); setCommentMsg('Could not comment'); }
               finally { setCommentBusy(false); }
             }}>{commentBusy ? 'Sending…' : 'Yes, comment as me'}</button>}
           </div>
@@ -134,7 +139,7 @@ export function ResultCard({ kit, date, cutoffUtc, result, previousBest, officia
             const r = await api.subscribe();
             if (r.ok) { onSubscribed(); setSubMsg(r.preview ? `Subscribed here. On Reddit this joins${r.subredditName ? ` r/${r.subredditName}` : ' the community'} so tomorrow’s garden shows up in your feed.` : `Subscribed${r.subredditName ? ` to r/${r.subredditName}` : ''}! Tomorrow’s garden will show up in your feed.`); }
             else setSubMsg(r.error ?? 'Could not subscribe');
-          } catch { setSubMsg('Could not subscribe'); }
+          } catch (e) { console.warn('SproutGrid: subscribe failed', e); setSubMsg('Could not subscribe'); }
           finally { setSubBusy(false); }
         }}>{subBusy ? 'Subscribing…' : subLabel}</button>}
         {subMsg ? <p className="note" role="status">{subMsg}</p> : subscribed && <p className="note">You’re subscribed{subredditName ? ` to r/${subredditName}` : ''}.</p>}

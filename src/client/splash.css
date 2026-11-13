@@ -1,0 +1,34 @@
+@import './base.css';
+
+/* Inline feed splash: fixed 512px "tall" post, never scrolls. */
+html.splash, html.splash body, html.splash #root { height: 512px; max-height: 512px; overflow: hidden; margin: 0; padding: 0; }
+html.splash body { display: flex; justify-content: center; min-height: 0; }
+html.splash #root { width: min(440px, 100%); flex: 0 0 auto; }
+.splash {
+  height: 512px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  gap: 4px; padding: 6px 12px 8px; text-align: center; width: 100%; max-width: 440px; margin: 0 auto;
+}
+.splash.loading { justify-content: center; padding: 0 16px; }
+.splash header { flex: 0 0 auto; }
+.splash h1 { font-size: 26px; margin: 0; }
+.splash .tag { margin: 0 0 2px; }
+.splash .kit-name { margin: 0; font-size: 15px; }
+.splash .mini.kit-preview { width: min(184px, 52vw); grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 5px; flex: 0 0 auto; }
+.splash .mini.kit-preview span { width: auto; height: auto; aspect-ratio: 1; }
+.splash .park-bar { width: 100%; flex: 0 0 auto; font-size: 12px; }
+.splash .park-bar p { margin: 4px 0 0; }
+.splash .status, .splash .recap { margin: 0; font-size: 12px; flex: 0 0 auto; }
+.splash .recap { opacity: .88; }
+.splash .dayrow button.icon { min-height: 32px; min-width: 32px; padding: 0 8px; }
+.splash .play-cta { width: 100%; margin: 0; flex: 0 0 auto; }
+.splash .report-link { background: transparent; color: var(--ink); border: none; min-height: 32px; font-size: 12px; font-weight: 600; text-decoration: underline; padding: 0 8px; flex: 0 0 auto; }
+.splash .streak-badge { font-size: 12px; }
+/* Very narrow feeds (320px): keep every line on one row. */
+@media (max-width: 340px) {
+  .splash { padding: 4px 8px 6px; }
+  .splash h1 { font-size: 23px; }
+  .splash .tag, .splash .kit-name { font-size: 13px; }
+}
+@media (prefers-color-scheme: dark) {
+  .splash .report-link, .splash .recap { color: var(--ink); opacity: .92; }
+}

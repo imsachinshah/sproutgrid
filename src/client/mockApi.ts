@@ -7,7 +7,7 @@ import { MemoryStore } from '../server/store';
 import { kitForDate, utcDateString } from '../shared/daily';
 import { solveKit } from '../shared/game';
 import type { GameApi } from './api';
-import { safeStorageGet, safeStorageSet } from './saved';
+import { safeStorageGet, safeStorageSet } from './storage';
 
 const STORE_KEY = 'pp:mockStore';
 const store = MemoryStore.restore(safeStorageGet(STORE_KEY));

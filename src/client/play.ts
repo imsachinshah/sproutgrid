@@ -24,16 +24,29 @@ export async function playTodaysGarden(event: MouseEvent, deps: PlayDeps = {}): 
   void import('./journeys').then((m) => m.startJourney()).catch(() => {});
   const inDevvit = deps.inDevvit ?? hasDevvitGlobal();
   if (inDevvit) {
-    const expand = deps.expand ?? (await loadExpandedMode());
+    // Use the preloaded module synchronously when it is ready, so the trusted click is still "fresh".
+    const expand = deps.expand ?? expandFn ?? (await loadExpandedMode());
     if (expand) { expand(event, GAME_ENTRY, { title: EXPANDED_TITLE }); return; }
   }
   const navigate = deps.navigate ?? ((url: string) => { window.location.assign(url); });
   navigate('./index.html');
 }
 
-async function loadExpandedMode(): Promise<PlayDeps['expand'] | undefined> {
-  try {
-    const mod = await import('@devvit/web/client') as { requestExpandedMode?: PlayDeps['expand'] };
-    return typeof mod.requestExpandedMode === 'function' ? mod.requestExpandedMode : undefined;
-  } catch { return undefined; }
+let expandFn: PlayDeps['expand'] | undefined;
+let expandLoad: Promise<PlayDeps['expand'] | undefined> | undefined;
+
+function loadExpandedMode(): Promise<PlayDeps['expand'] | undefined> {
+  expandLoad ??= import('@devvit/web/client')
+    .then((mod) => {
+      const fn = (mod as { requestExpandedMode?: PlayDeps['expand'] }).requestExpandedMode;
+      expandFn = typeof fn === 'function' ? fn : undefined;
+      return expandFn;
+    })
+    .catch((e: unknown) => { console.warn('SproutGrid: expanded mode unavailable', e); expandLoad = undefined; return undefined; });
+  return expandLoad;
+}
+
+/** Start fetching the expanded-mode module in the background (Reddit only). */
+export function preloadExpandedMode(): void {
+  if (hasDevvitGlobal()) void loadExpandedMode();
 }

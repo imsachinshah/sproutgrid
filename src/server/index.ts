@@ -29,7 +29,8 @@ const tid = (id: string) => id as T1 | T3;
 async function currentPlayer(): Promise<Player | null> {
   const id = context.userId;
   if (!id) return null;
-  const name = (await reddit.getCurrentUsername()) ?? 'gardener';
+  // The request context already carries the username; only fall back to a Reddit API call if it is missing.
+  const name = context.username ?? (await reddit.getCurrentUsername()) ?? 'gardener';
   return { id, name };
 }
 

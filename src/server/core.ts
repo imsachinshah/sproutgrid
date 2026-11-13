@@ -23,8 +23,9 @@ async function withLock<T>(store: Store, key: string, fn: () => Promise<T>): Pro
 }
 
 export async function community(store: Store, date: string): Promise<CommunityState> {
-  const total = num(await store.get(k.communityTotal(date))) ?? 0;
-  const contributors = num(await store.get(k.contributors(date))) ?? 0;
+  const [totalRaw, contributorsRaw] = await Promise.all([store.get(k.communityTotal(date)), store.get(k.contributors(date))]);
+  const total = num(totalRaw) ?? 0;
+  const contributors = num(contributorsRaw) ?? 0;
   return {
     total, contributors, milestones: MILESTONES,
     unlocked: MILESTONES.filter((m) => total >= m.at).map((m) => m.decoration),
@@ -34,13 +35,20 @@ export async function community(store: Store, date: string): Promise<CommunitySt
 
 /** `allowAnyDate` is only for the local preview's sample-day browser. Real server pins to today (UTC). */
 export async function getDay(store: Store, player: Player, date: string): Promise<DayResponse> {
-  await store.set(k.meta(date), JSON.stringify({ seed: dailySeed(date), rulesVersion: RULES_VERSION, cutoff: cutoffFor(date) }), { nx: true });
-  await track(store, date, k.meta(date));
-  const best = await store.get(k.best(date, player.id));
-  const attempts = num(await store.get(k.attempts(date, player.id))) ?? 0;
-  const streak = visibleStreak(parseStreak(await store.get(streakKey(player.id))), date);
-  const subscribed = (await store.get(subscribedKey(player.id))) === '1';
-  const yesterday = await yesterdayRecap(store, date);
+  // Every read is independent, so they go out in one parallel round trip instead of ~10 sequential ones.
+  const [created, best, attemptsRaw, streakRaw, subscribedRaw, yesterday] = await Promise.all([
+    store.set(k.meta(date), JSON.stringify({ seed: dailySeed(date), rulesVersion: RULES_VERSION, cutoff: cutoffFor(date) }), { nx: true }),
+    store.get(k.best(date, player.id)),
+    store.get(k.attempts(date, player.id)),
+    store.get(streakKey(player.id)),
+    store.get(subscribedKey(player.id)),
+    yesterdayRecap(store, date),
+  ]);
+  // Only the first load of a day registers the meta key for cleanup (it already carries the 30-day TTL after that).
+  if (created) await track(store, date, k.meta(date));
+  const attempts = num(attemptsRaw) ?? 0;
+  const streak = visibleStreak(parseStreak(streakRaw), date);
+  const subscribed = subscribedRaw === '1';
   return {
     date, rulesVersion: RULES_VERSION, seed: dailySeed(date), cutoffUtc: cutoffFor(date), kit: kitForDate(date),
     playerBest: num(best), attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts),
@@ -51,8 +59,7 @@ export async function getDay(store: Store, player: Player, date: string): Promis
 
 export async function yesterdayRecap(store: Store, today: string): Promise<YesterdayRecap | undefined> {
   const date = shiftDate(today, -1);
-  const top = await store.zTop(k.board(date), 1);
-  const comm = await community(store, date);
+  const [top, comm] = await Promise.all([store.zTop(k.board(date), 1), community(store, date)]);
   if (!top.length && comm.total === 0) return undefined;
   const topPlayer = top[0] ? ((await store.get(k.name(date, top[0].member))) ?? 'gardener') : null;
   return { date, topScore: top[0]?.score ?? null, topPlayer, parkTotal: comm.total };
@@ -77,31 +84,38 @@ export async function submit(store: Store, player: Player, body: unknown, today:
       await rememberUserKeys(store, player.id, { keys: [k.attempts(date, player.id)], dates: [date] });
       return { ok: false, error: result.error, attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts) };
     }
-    const prevRaw = await store.get(k.best(date, player.id));
+    const [prevRaw, streakRaw] = await Promise.all([store.get(k.best(date, player.id)), store.get(streakKey(player.id))]);
     const prev = num(prevRaw);
     const score = result.score.total;
     const improved = prev === null || score > prev;
+    const writes: Promise<unknown>[] = [];
     if (improved) {
-      await store.set(k.best(date, player.id), String(score));
-      await store.set(k.layout(date, player.id), JSON.stringify((b!.placements as Placement[]).map(({ pieceId, rotation, flip, row, col }) => ({ pieceId, rotation, flip, row, col }))));
-      await store.set(k.name(date, player.id), player.name);
-      await store.zAdd(k.board(date), player.id, score);
+      const layout = (b!.placements as Placement[]).map(({ pieceId, rotation, flip, row, col }) => ({ pieceId, rotation, flip, row, col }));
+      writes.push(
+        store.set(k.best(date, player.id), String(score)),
+        store.set(k.layout(date, player.id), JSON.stringify(layout)),
+        store.set(k.name(date, player.id), player.name),
+        store.zAdd(k.board(date), player.id, score),
+      );
       tracked.push(k.best(date, player.id), k.layout(date, player.id), k.name(date, player.id), k.board(date));
       const delta = Math.min(score, CONTRIBUTION_CAP) - Math.min(prev ?? 0, CONTRIBUTION_CAP);
-      if (delta > 0) { await store.incrBy(k.communityTotal(date), delta); tracked.push(k.communityTotal(date)); }
-      if (prev === null) { await store.incrBy(k.contributors(date), 1); tracked.push(k.contributors(date)); }
+      if (delta > 0) { writes.push(store.incrBy(k.communityTotal(date), delta)); tracked.push(k.communityTotal(date)); }
+      if (prev === null) { writes.push(store.incrBy(k.contributors(date), 1)); tracked.push(k.contributors(date)); }
     }
-    const streak = nextStreak(parseStreak(await store.get(streakKey(player.id))), date);
-    await store.set(streakKey(player.id), JSON.stringify(streak));
-    await store.expire(streakKey(player.id), DAY_TTL_SECONDS);
-    await track(store, date, ...tracked);
-    await rememberUserKeys(store, player.id, {
-      keys: [streakKey(player.id), k.best(date, player.id), k.layout(date, player.id), k.name(date, player.id), k.attempts(date, player.id)],
-      dates: [date],
-    });
+    const streak = nextStreak(parseStreak(streakRaw), date);
+    writes.push(store.set(streakKey(player.id), JSON.stringify(streak)).then(() => store.expire(streakKey(player.id), DAY_TTL_SECONDS)));
+    await Promise.all(writes);
+    const [comm] = await Promise.all([
+      community(store, date),
+      track(store, date, ...tracked),
+      rememberUserKeys(store, player.id, {
+        keys: [streakKey(player.id), k.best(date, player.id), k.layout(date, player.id), k.name(date, player.id), k.attempts(date, player.id)],
+        dates: [date],
+      }),
+    ]);
     return {
       ok: true as const, score: result.score, best: improved ? score : prev!, improved,
-      community: await community(store, date), attemptsLeft: MAX_ATTEMPTS_PER_DAY - attempts,
+      community: comm, attemptsLeft: MAX_ATTEMPTS_PER_DAY - attempts,
       currentStreak: streak.currentStreak, bestStreak: streak.bestStreak,
     };
   });
@@ -121,18 +135,17 @@ export function safeLayout(raw: string | undefined): Placement[] {
 
 export async function board(store: Store, player: Player, date: string, n = 5,
   resolveAvatar?: (name: string) => Promise<string | undefined>): Promise<BoardResponse> {
-  const top = await store.zTop(k.board(date), n);
-  const best = await store.get(k.best(date, player.id));
-  return {
-    date, community: await community(store, date), playerBest: num(best),
-    top: await Promise.all(top.map(async (row, i) => {
-      const name = (await store.get(k.name(date, row.member))) ?? 'gardener';
-      const snoovatarUrl = resolveAvatar ? await resolveAvatar(name).catch(() => undefined) : undefined;
-      return {
-        rank: i + 1, score: row.score, player: name,
-        placements: safeLayout(await store.get(k.layout(date, row.member))),
-        ...(snoovatarUrl ? { snoovatarUrl } : {}),
-      };
-    })),
-  };
+  const [top, best, comm] = await Promise.all([store.zTop(k.board(date), n), store.get(k.best(date, player.id)), community(store, date)]);
+  // Each row's name + layout are read together; avatar lookups run in parallel across rows (no N+1 chain).
+  const rows = await Promise.all(top.map(async (row, i) => {
+    const [nameRaw, layoutRaw] = await Promise.all([store.get(k.name(date, row.member)), store.get(k.layout(date, row.member))]);
+    const name = nameRaw ?? 'gardener';
+    const snoovatarUrl = resolveAvatar ? await resolveAvatar(name).catch((e: unknown) => { console.warn('sproutgrid avatar lookup failed', e); return undefined; }) : undefined;
+    return {
+      rank: i + 1, score: row.score, player: name,
+      placements: safeLayout(layoutRaw),
+      ...(snoovatarUrl ? { snoovatarUrl } : {}),
+    };
+  }));
+  return { date, community: comm, playerBest: num(best), top: rows };
 }

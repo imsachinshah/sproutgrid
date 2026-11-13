@@ -1,4 +1,4 @@
-import { safeStorageGet, safeStorageSet } from './saved';
+import { safeStorageGet, safeStorageSet } from './storage';
 
 const KEY = 'pp:sound';
 

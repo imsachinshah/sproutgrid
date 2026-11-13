@@ -1,23 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { GameApi } from './api';
+import { KitPreview } from './KitPreview';
 import { loadDayAndBoard } from './load';
-import { KitPreview } from './MiniGrid';
-import { ParkBar } from './ParkView';
-import { startJourney } from './journeys';
-import { playTodaysGarden } from './play';
+import { ParkBar } from './ParkBar';
+import { playTodaysGarden, preloadExpandedMode } from './play';
 import { ReportModal } from './ReportModal';
+import { DATE_KEY, hasSavedProgress, initialDate, safeStorageSet } from './storage';
 import { shiftDate, utcDateString } from '../shared/daily';
 import { perfectScore, rateScore } from '../shared/perfect';
-import { parseSavedLayout, safeStorageGet, safeStorageSet } from './saved';
 import type { BoardResponse, DayResponse } from '../shared/types';
 
-const DATE_KEY = 'pp:selectedDate';
-
 export function Splash({ api }: { api: GameApi }) {
-  const [date, setDateState] = useState(() => {
-    const saved = api.canBrowseDays ? safeStorageGet(DATE_KEY) : null;
-    return saved && /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved : utcDateString();
-  });
+  const [date, setDateState] = useState(() => initialDate(api.canBrowseDays, utcDateString()));
   const setDate = (d: string) => { setDateState(d); if (api.canBrowseDays) safeStorageSet(DATE_KEY, d); };
   const [day, setDay] = useState<DayResponse | null>(null);
   const [board, setBoard] = useState<BoardResponse | null>(null);
@@ -25,19 +19,22 @@ export function Splash({ api }: { api: GameApi }) {
   const [reload, setReload] = useState(0);
   const [report, setReport] = useState(false);
 
+  // Warm the expanded-mode module after first paint so the Play tap opens the game without a network wait.
+  useEffect(() => { preloadExpandedMode(); }, []);
   useEffect(() => {
     let live = true;
     setLoadError('');
+    setBoard(null);
     loadDayAndBoard(api, date, () => live, setDay, setBoard).catch((e: unknown) => {
       if (live) setLoadError(e instanceof Error ? e.message : String(e));
     });
     return () => { live = false; };
   }, [api, date, reload]);
 
-  if (loadError) return <div className="splash"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
-  if (!day) return <div className="splash loading">Unpacking seeds…</div>;
+  if (loadError) return <div className="splash loading"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
+  if (!day) return <div className="splash loading" role="status">Unpacking seeds…</div>;
   const perfect = perfectScore(day.kit);
-  const saved = parseSavedLayout(day.kit, safeStorageGet(`pp:layout:${day.date}`));
+  const rating = day.playerBest !== null ? rateScore(day.kit, day.playerBest) : null;
 
   return <div className="splash">
     <header>
@@ -59,11 +56,11 @@ export function Splash({ api }: { api: GameApi }) {
       </p>
     )}
     <p className="status">
-      {day.playerBest !== null ? <>Your best: <b>{day.playerBest}</b> {rateScore(day.kit, day.playerBest).emoji} {rateScore(day.kit, day.playerBest).label} · {day.attemptsLeft} tries left</>
-        : saved.placements.length ? <>Garden in progress · {day.attemptsLeft} tries today</>
+      {rating && day.playerBest !== null ? <>Your best: <b>{day.playerBest}</b> {rating.emoji} {rating.label} · {day.attemptsLeft} tries left</>
+        : hasSavedProgress(day.date) ? <>Garden in progress · {day.attemptsLeft} tries today</>
         : <>{day.attemptsLeft} tries today</>}
     </p>
-    <button className="submit play-cta" onClick={(e) => { void startJourney(); void playTodaysGarden(e.nativeEvent); }}>{day.playerBest !== null ? (day.attemptsLeft > 0 ? 'Improve my garden' : 'See my garden') : 'Play today’s garden'}</button>
+    <button className="submit play-cta" onClick={(e) => { void playTodaysGarden(e.nativeEvent); }}>{day.playerBest !== null ? (day.attemptsLeft > 0 ? 'Improve my garden' : 'See my garden') : 'Play today’s garden'}</button>
     <button className="ghost report-link" onClick={() => setReport(true)}>Report a problem</button>
     {report && <ReportModal api={api} date={day.date} onClose={() => setReport(false)} />}
   </div>;

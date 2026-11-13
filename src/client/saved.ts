@@ -21,13 +21,4 @@ export function parseSavedLayout(kit: Kit, raw: string | null | undefined): Save
   } catch { return empty; }
 }
 
-export function safeStorageGet(key: string): string | null {
-  try { return localStorage.getItem(key); } catch { return null; }
-}
-export function safeStorageSet(key: string, value: string) {
-  try { localStorage.setItem(key, value); } catch { /* storage full or blocked */ }
-}
-
-const FIRST_PLACE_KEY = 'pp:hint:firstPlace';
-export function shouldShowFirstTip(): boolean { return safeStorageGet(FIRST_PLACE_KEY) !== '1'; }
-export function markFirstPlaceDone(): void { safeStorageSet(FIRST_PLACE_KEY, '1'); }
+export { markFirstPlaceDone, safeStorageGet, safeStorageSet, shouldShowFirstTip } from './storage';

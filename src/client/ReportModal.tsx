@@ -13,7 +13,7 @@ export function ReportModal({ api, date, onClose }: { api: GameApi; date: string
       const r = await api.report(date, note);
       if (r.ok) setDone('Thanks — we’ve recorded your note.');
       else setError(r.error ?? 'Could not send that note');
-    } catch { setError('Could not send that note'); }
+    } catch (e) { console.warn('SproutGrid: report failed', e); setError('Could not send that note'); }
     finally { setBusy(false); }
   };
   return <div className="modal" role="dialog" aria-modal="true" aria-labelledby="report-title">

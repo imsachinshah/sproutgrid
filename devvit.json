@@ -34,7 +34,9 @@
   },
   "sourceIgnores": [
     "dist/preview/",
-    "coverage/"
+    "coverage/",
+    ".qa/",
+    "screenshots/"
   ],
   "menu": {
     "items": [
