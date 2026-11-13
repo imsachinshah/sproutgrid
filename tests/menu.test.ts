@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createApp, dailyPostTitle, type CreatedPost } from '../src/server/app';
+import { POST_STYLE_COLOR, POST_STYLES } from '../src/shared/postStyles';
 import { MemoryStore } from '../src/server/store';
 
 const servers: Server[] = [];
@@ -53,5 +54,17 @@ describe('daily post menu', () => {
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1024, 1024]);
     expect(png.length).toBeLessThan(500 * 1024);
+  });
+  it('devvit.json uses a tall splash entry and a game entry, plus delete triggers', () => {
+    const cfg = JSON.parse(readFileSync('devvit.json', 'utf8'));
+    expect(cfg.post.entrypoints.default).toMatchObject({ entry: 'splash.html', height: 'tall' });
+    expect(cfg.post.entrypoints.game).toMatchObject({ entry: 'index.html' });
+    expect(cfg.triggers.onPostDelete).toBe('/internal/triggers/post-delete');
+    expect(cfg.triggers.onCommentDelete).toBe('/internal/triggers/comment-delete');
+  });
+  it('custom post styles use #RRGGBBAA colors and a 512px tall height', () => {
+    expect(POST_STYLES.backgroundColor).toMatch(POST_STYLE_COLOR);
+    expect(POST_STYLES.backgroundColorDark).toMatch(POST_STYLE_COLOR);
+    expect(POST_STYLES.heightPixels).toBe(512);
   });
 });

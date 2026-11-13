@@ -7,7 +7,9 @@ const fakeApi = (boardImpl: () => Promise<any>) => {
   const api: GameApi = { canBrowseDays: true,
     day: async (d) => { calls.push('day:' + d); return { date: d } as any; },
     board: async (d) => { calls.push('board:' + d); return boardImpl(); },
-    submit: async () => ({ ok: false, error: 'x' }) };
+    submit: async () => ({ ok: false, error: 'x' }),
+    report: async () => ({ ok: true }),
+    commentScore: async () => ({ ok: false, error: 'x' }) };
   return { api, calls };
 };
 const tick = () => new Promise((r) => setTimeout(r, 0));

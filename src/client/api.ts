@@ -5,6 +5,8 @@ export interface GameApi {
   day(date?: string): Promise<DayResponse>;
   submit(req: SubmitRequest): Promise<SubmitResponse>;
   board(date?: string): Promise<BoardResponse>;
+  report(date: string, note: string): Promise<{ ok: boolean; error?: string }>;
+  commentScore(date: string, text: string): Promise<{ ok: boolean; error?: string }>;
   canBrowseDays: boolean;
 }
 
@@ -14,14 +16,17 @@ async function getJson<T>(url: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function postJson<T extends { ok: boolean }>(url: string, body: unknown, fallback: string): Promise<T | { ok: false; error: string }> {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => null) as T | null;
+  return json && typeof json === 'object' && 'ok' in json ? json : { ok: false, error: `${fallback} (${res.status})` };
+}
+
 export const httpApi: GameApi = {
   canBrowseDays: false,
   day: async () => getJson<DayResponse>('/api/day'),
-  submit: async (req) => {
-    const res = await fetch('/api/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) });
-    const body = await res.json().catch(() => null) as SubmitResponse | null;
-    // 401/429/400 carry a JSON {ok:false,error}; anything unreadable becomes a friendly error.
-    return body && typeof body === 'object' && 'ok' in body ? body : { ok: false, error: `Server error (${res.status})` };
-  },
+  submit: async (req) => postJson<SubmitResponse>('/api/submit', req, 'Server error'),
   board: async () => getJson<BoardResponse>('/api/board'),
+  report: (date, note) => postJson('/api/report', { date, note }, 'Could not send report'),
+  commentScore: (date, text) => postJson('/api/comment', { date, text }, 'Could not comment'),
 };

@@ -2,19 +2,9 @@ import { cutoffFor, dailySeed, isValidDate, kitForDate } from '../shared/daily';
 import { scorePlacements } from '../shared/game';
 import { CONTRIBUTION_CAP, MAX_ATTEMPTS_PER_DAY, MILESTONES, RULES_VERSION } from '../shared/rules';
 import type { BoardResponse, CommunityState, DayResponse, Placement, SubmitResponse } from '../shared/types';
+import { k } from './keys';
+import { track } from './retention';
 import type { Store } from './store';
-
-const k = {
-  best: (d: string, u: string) => `pp:${d}:best:${u}`,
-  layout: (d: string, u: string) => `pp:${d}:layout:${u}`,
-  name: (d: string, u: string) => `pp:${d}:name:${u}`,
-  attempts: (d: string, u: string) => `pp:${d}:attempts:${u}`,
-  lock: (d: string, u: string) => `pp:${d}:lock:${u}`,
-  board: (d: string) => `pp:${d}:leaderboard`,
-  communityTotal: (d: string) => `pp:${d}:community:total`,
-  contributors: (d: string) => `pp:${d}:community:contributors`,
-  meta: (d: string) => `pp:${d}:meta`,
-};
 
 /** Corrupt/missing numeric Redis values read as null instead of NaN. */
 const num = (v: string | undefined): number | null => { if (v === undefined) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
@@ -44,6 +34,7 @@ export async function community(store: Store, date: string): Promise<CommunitySt
 /** `allowAnyDate` is only for the local preview's sample-day browser. Real server pins to today (UTC). */
 export async function getDay(store: Store, player: Player, date: string): Promise<DayResponse> {
   await store.set(k.meta(date), JSON.stringify({ seed: dailySeed(date), rulesVersion: RULES_VERSION, cutoff: cutoffFor(date) }), { nx: true });
+  await track(store, date, k.meta(date));
   const best = await store.get(k.best(date, player.id));
   const attempts = num(await store.get(k.attempts(date, player.id))) ?? 0;
   return {
@@ -65,7 +56,11 @@ export async function submit(store: Store, player: Player, body: unknown, today:
     const used = num(await store.get(k.attempts(date, player.id))) ?? 0;
     if (used >= MAX_ATTEMPTS_PER_DAY) return { ok: false, error: 'attempt limit reached for today', attemptsLeft: 0 };
     const attempts = await store.incrBy(k.attempts(date, player.id), 1);
-    if (!result.ok) return { ok: false, error: result.error, attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts) };
+    const tracked = [k.attempts(date, player.id)];
+    if (!result.ok) {
+      await track(store, date, ...tracked);
+      return { ok: false, error: result.error, attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts) };
+    }
     const prevRaw = await store.get(k.best(date, player.id));
     const prev = num(prevRaw);
     const score = result.score.total;
@@ -75,10 +70,12 @@ export async function submit(store: Store, player: Player, body: unknown, today:
       await store.set(k.layout(date, player.id), JSON.stringify((b!.placements as Placement[]).map(({ pieceId, rotation, flip, row, col }) => ({ pieceId, rotation, flip, row, col }))));
       await store.set(k.name(date, player.id), player.name);
       await store.zAdd(k.board(date), player.id, score);
+      tracked.push(k.best(date, player.id), k.layout(date, player.id), k.name(date, player.id), k.board(date));
       const delta = Math.min(score, CONTRIBUTION_CAP) - Math.min(prev ?? 0, CONTRIBUTION_CAP);
-      if (delta > 0) await store.incrBy(k.communityTotal(date), delta);
-      if (prev === null) await store.incrBy(k.contributors(date), 1);
+      if (delta > 0) { await store.incrBy(k.communityTotal(date), delta); tracked.push(k.communityTotal(date)); }
+      if (prev === null) { await store.incrBy(k.contributors(date), 1); tracked.push(k.contributors(date)); }
     }
+    await track(store, date, ...tracked);
     return {
       ok: true as const, score: result.score, best: improved ? score : prev!, improved,
       community: await community(store, date), attemptsLeft: MAX_ATTEMPTS_PER_DAY - attempts,

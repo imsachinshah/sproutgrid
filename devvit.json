@@ -5,8 +5,11 @@
     "dir": "dist/client",
     "entrypoints": {
       "default": {
-        "entry": "index.html",
+        "entry": "splash.html",
         "height": "tall"
+      },
+      "game": {
+        "entry": "index.html"
       }
     }
   },
@@ -41,5 +44,9 @@
   },
   "marketingAssets": {
     "icon": "assets/icon.png"
+  },
+  "triggers": {
+    "onPostDelete": "/internal/triggers/post-delete",
+    "onCommentDelete": "/internal/triggers/comment-delete"
   }
 }

@@ -27,3 +27,7 @@ export function safeStorageGet(key: string): string | null {
 export function safeStorageSet(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* storage full or blocked */ }
 }
+
+const FIRST_PLACE_KEY = 'pp:hint:firstPlace';
+export function shouldShowFirstTip(): boolean { return safeStorageGet(FIRST_PLACE_KEY) !== '1'; }
+export function markFirstPlaceDone(): void { safeStorageSet(FIRST_PLACE_KEY, '1'); }

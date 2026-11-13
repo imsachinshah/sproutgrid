@@ -1,77 +1,68 @@
 # Pocket Plot
 
-> Make a clever little garden in about 90 seconds.
+A daily garden-packing puzzle for Reddit. Everyone gets the same six plants and the same 6×6 plot each UTC day. You have about a minute and a half to make a clever little garden, submit it, and add your best official score to a shared community park.
 
-A daily garden-packing puzzle built for Reddit (Devvit Web interactive post). Everyone gets the same six plant
-pieces and the same 6×6 plot each UTC day. Rotate, flip and place pieces; score points for coverage, sun, water and
-companion planting; submit; your best server-validated result counts once toward a shared community park.
+It is meant for anyone who likes a short daily puzzle. You do not need an account to look, but you must be signed in to Reddit to submit a garden.
 
-## Rules
-- **Base:** 10 points per planted cell. **Full kit:** +20 if all six plants are placed.
-- **Sun:** +3 per plant cell orthogonally next to a sun tile.
-- **Water:** +3 per plant cell orthogonally next to a water tile.
-- **Companions:** +8 per shared edge between the day's two companion plants.
-- Sun and water tiles can't be planted on. Untimed; no speed bonus.
+## How a day works
 
-## Run the local preview (no Reddit login)
+1. A new plot opens at midnight UTC. The day’s name, sun and water tiles, and companion plants are the same for everyone.
+2. Pick a plant, then tap a square on the plot. That square is the shape’s anchor (its first, top-left-most cell). Rotate or flip before you place. Tap a planted piece to lift it.
+3. Score comes from planted cells, plants sitting next to sun or water, companion plants sharing an edge, and a small bonus if you place the whole kit. There is no timer and no speed bonus.
+4. You have 25 tries per day. Only your best official, server-checked score counts. Each person can add at most 100 points to that day’s community park.
+5. After you submit, you see one result card: your official score, whether it is a new best, how much you added to the park, tries left, and a countdown to the next UTC day. From there you can try again (if you have tries left), copy a spoiler-free share line, or later comment your score on the post. None of those sharing steps are required to play.
+
+The feed shows a short splash card for the day (name, date, today’s plot, park progress). Tap **Play today’s garden** to open the full puzzle. The feed card itself does not scroll.
+
+## How to play (short rules)
+
+- Base: 10 points per planted cell. Full kit: +20 if all six plants are placed.
+- Sun: +3 per plant cell next to a sun tile (orthogonally). Water: +3 per plant cell next to a water tile.
+- Companions: +8 per shared edge between the day’s two companion plants.
+- You cannot plant on sun or water tiles.
+
+## Local preview (no Reddit login)
+
 ```bash
 cd /workspace/pocket-plot
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # opens the splash at http://localhost:5173/splash.html
 ```
-The preview runs the *same* server code (`src/server/core.ts`) in the browser over an in-memory store
-(`MemoryStore`), with a mock player id kept in localStorage and a few seeded sample gardeners so the leaderboard isn't
-empty. Use ‹ › to browse sample days. Your in-progress layout is saved per day in localStorage.
 
-## Tests and builds
+In the preview you can browse sample days with ‹ ›, and **Play today’s garden** opens the puzzle in the same browser tab. Your in-progress layout and park progress are kept in this browser.
+
 ```bash
-npm test               # vitest: scoring, placement validation, kit solvability, seed stability, best-score idempotency, rate limit, atomicity
-npm run build          # typecheck + preview build -> dist/preview
-npm run build:devvit   # Devvit client (dist/client, talks to /api/*) + CommonJS server bundle (dist/server/index.js)
+npm test               # scoring, placement, kits, routes, splash/post styles, deletions, TTLs
+npm run typecheck
+npm run build          # preview build → dist/preview
+npm run build:devvit   # Reddit client + server bundle
 ```
 
-## Devvit (later)
-`devvit.json` follows the current Devvit Web config (post entrypoint `dist/client/index.html`, server
-`dist/server/index.js`, Redis permission). The server (`src/server/index.ts`) uses `@devvit/web/server`
-(`createServer`, `getServerPort`, `context`, `redis`, `reddit`) with Express.
+## On Reddit (playtest only — do not publish)
+
+This app is built for a private upload and a playtest in a small public test subreddit. Do **not** submit it for publishing until you are asked to.
+
+Moderators get a subreddit menu item, **Create today's Pocket Plot**. It posts today’s interactive card once per UTC day (title “Pocket Plot · YYYY-MM-DD — make a clever little garden in 90 seconds”) and, if you click again the same day, it just opens the post that already exists. Nothing is posted automatically.
+
+After `devvit login`:
+
 ```bash
-npx devvit login           # interactive browser login, required once
-npm run playtest           # build + devvit playtest (set dev.subreddit in devvit.json or DEVVIT_SUBREDDIT)
-npm run upload             # build + devvit upload
+npm run playtest           # build + playtest in your test subreddit
+npm run upload             # private upload only
 ```
-**Starting a day's game:** moderators get a subreddit menu item **“Create today's Pocket Plot”**
-(`devvit.json` → `menu`, handled at `/internal/menu/create-daily-post` in `src/server/app.ts`). It calls
-`reddit.submitCustomPost` once per UTC day (title “Pocket Plot · YYYY-MM-DD — make a clever little garden in 90
-seconds”), stores the post under `pp:{d}:post`, and on repeat clicks just opens the existing post. Nothing is posted
-automatically and no comments are made.
 
-**App icon:** `assets/icon.png` (original 1024×1024 PNG, ~78 KB), wired via `marketingAssets.icon`.
+## If something goes wrong
 
-Not done yet: review against https://developers.reddit.com/docs/devvit_rules before publishing.
+Use **Report a problem** in the splash, the play screen, or the result card. You can send a short note (optional, never required to play) or message the community’s moderators on Reddit.
 
-## Server and fairness
-- Daily kit = deterministic function of UTC date + `RULES_VERSION` (`src/shared/daily.ts`); 30 kits
-  (`src/shared/kits.ts`; 7 hand-authored, 23 generated then verified; any 30 consecutive days never repeat), each proven fully solvable by a test.
-- Submissions send only placements. The server replays them, rejecting unknown/duplicate pieces, out-of-bounds,
-  overlaps and feature tiles, then computes the score itself. Client-sent scores or usernames are ignored.
-- Player identity comes from Devvit `context.userId` (mock id in preview). Only today's date is accepted on Devvit.
-- Per player per day: 25 attempts max; a per-player lock serialises submits; only a better score replaces the stored
-  best. Community total grows by the *delta* of `min(best, 100)`, so each player contributes at most 100 once.
+## Data we store, and how long
 
-## Data stored (Redis keys, per UTC date `d`)
-| Key | Value |
-|---|---|
-| `pp:{d}:meta` | seed, rules version, cutoff |
-| `pp:{d}:best:{userId}` / `layout:{userId}` / `name:{userId}` | best score, its placements, display name |
-| `pp:{d}:attempts:{userId}` | submit count (rate limit) |
-| `pp:{d}:lock:{userId}` | short-lived (5 s) submit lock |
-| `pp:{d}:leaderboard` | sorted set userId → best score |
-| `pp:{d}:community:total` / `contributors` | park progress |
-| `pp:{d}:post` (+ short `:lock`) | the day's created post id/url, so the menu doesn't double-post |
+Per UTC day we store the day’s kit seed, each player’s best score and layout, display name, try count, the leaderboard, park totals, and the day’s post id if a moderator created one. Problem reports include the short note and the player id so we can look into a bug.
 
-## Layout
-`src/shared` game logic & API types · `src/server` core logic, store interface, Devvit entry · `src/client` React UI
-and mock API · `tests` vitest suites.
+Daily and report keys expire within 30 days. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment my score” action (that Reddit posting step is being finished in a follow-up).
 
-Sharing is spoiler-free: the player previews the text and must confirm. In the preview it copies to the clipboard;
-nothing is ever auto-posted.
+## For reviewers
+
+- The game runs as a Devvit Web interactive post. The feed entry is a tall splash (`splash.html`); play happens in expanded mode (`index.html`).
+- Scoring is computed on the server from placements only. Client-sent scores and names are ignored.
+- There are 30 unique daily kits; any 30 consecutive UTC days never repeat a kit, and each kit is solvable.
