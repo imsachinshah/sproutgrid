@@ -1,4 +1,4 @@
-import { commentMapKey, DAY_TTL_SECONDS, idVariants, k, postMapKey, reportKey } from './keys';
+import { commentMapKey, DAY_TTL_SECONDS, flairKey, idVariants, k, postMapKey, reportKey, streakKey, subscribedKey, userIndexKey } from './keys';
 import type { Store } from './store';
 
 function parseIndex(raw: string | undefined): string[] {
@@ -109,4 +109,50 @@ export async function saveReport(store: Store, opts: { date: string; userId: str
   return { ok: true };
 }
 
+
+interface UserIndex { keys: string[]; dates: string[] }
+function parseUserIndex(raw: string | undefined): UserIndex {
+  if (!raw) return { keys: [], dates: [] };
+  try {
+    const v = JSON.parse(raw) as Partial<UserIndex>;
+    const keys = Array.isArray(v.keys) ? v.keys.filter((x): x is string => typeof x === 'string') : [];
+    const dates = Array.isArray(v.dates) ? v.dates.filter((x): x is string => typeof x === 'string') : [];
+    return { keys, dates };
+  } catch { return { keys: [], dates: [] }; }
+}
+
+/** Remember per-user keys (streak, flair, day scores) so account cleanup can find them. */
+export async function rememberUserKeys(store: Store, userId: string, add: { keys?: string[]; dates?: string[] }): Promise<void> {
+  if (!userId) return;
+  const indexKey = userIndexKey(userId);
+  const prev = parseUserIndex(await store.get(indexKey));
+  const keys = [...new Set([...prev.keys, ...(add.keys ?? []), streakKey(userId), subscribedKey(userId), flairKey(userId), indexKey])];
+  const dates = [...new Set([...prev.dates, ...(add.dates ?? [])])];
+  await store.set(indexKey, JSON.stringify({ keys, dates }));
+  await store.expire(indexKey, DAY_TTL_SECONDS);
+}
+
+/** Delete this player’s stored records. Community totals stay (they are aggregate, not personal content). */
+export async function deleteAccountData(store: Store, userId: string): Promise<{ ok: true; deleted: number }> {
+  const id = userId.trim();
+  if (!id) return { ok: true, deleted: 0 };
+  const prev = parseUserIndex(await store.get(userIndexKey(id)));
+  const known = [streakKey(id), subscribedKey(id), flairKey(id), userIndexKey(id)];
+  const dayKeys = prev.dates.flatMap((date) => [k.best(date, id), k.layout(date, id), k.name(date, id), k.attempts(date, id), k.lock(date, id)]);
+  const all = [...new Set([...prev.keys, ...known, ...dayKeys])];
+  for (const date of prev.dates) await store.zRem(k.board(date), [id]);
+  for (const key of all) await store.del(key);
+  return { ok: true, deleted: all.length };
+}
+
+/** Read a user id from a possible future account-deletion payload. */
+export function triggerUserId(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, unknown>;
+  const nested = b.user && typeof b.user === 'object' ? (b.user as { id?: unknown }).id : undefined;
+  const id = b.userId ?? b.user_id ?? b.accountId ?? nested;
+  return typeof id === 'string' && id.trim() ? id.trim() : null;
+}
+
 export { DAY_TTL_SECONDS, MAX_REPORT_LEN };
+

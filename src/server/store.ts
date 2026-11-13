@@ -9,6 +9,7 @@ export interface Store {
   zTop(key: string, count: number): Promise<{ member: string; score: number }[]>;
   /** Set a TTL in seconds. No-op if the key does not exist (matches Redis). */
   expire(key: string, seconds: number): Promise<void>;
+  zRem(key: string, members: string[]): Promise<void>;
 }
 
 export class MemoryStore implements Store {
@@ -65,6 +66,7 @@ export class MemoryStore implements Store {
     if (e) e.exp = until;
     if (this.z.has(k)) this.zexp.set(k, until);
   }
+  async zRem(k: string, members: string[]) { const m = this.z.get(k); if (m) for (const member of members) m.delete(member); }
   async del(k: string) { this.kv.delete(k); this.z.delete(k); this.zexp.delete(k); }
 }
 

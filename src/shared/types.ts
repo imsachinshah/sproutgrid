@@ -23,6 +23,13 @@ export interface DayResponse {
   kit: Kit; playerBest: number | null; attemptsLeft: number;
   currentStreak: number; bestStreak: number;
   subscribed: boolean; subredditName?: string;
+  yesterday?: YesterdayRecap;
+}
+export interface YesterdayRecap {
+  date: string;
+  topScore: number | null;
+  topPlayer: string | null;
+  parkTotal: number;
 }
 export interface SubmitRequest { date: string; placements: Placement[] }
 export interface TopLayout { rank: number; player: string; score: number; placements: Placement[]; snoovatarUrl?: string }

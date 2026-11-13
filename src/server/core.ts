@@ -1,10 +1,10 @@
-import { cutoffFor, dailySeed, isValidDate, kitForDate } from '../shared/daily';
+import { cutoffFor, dailySeed, isValidDate, kitForDate, shiftDate } from '../shared/daily';
 import { scorePlacements } from '../shared/game';
 import { CONTRIBUTION_CAP, MAX_ATTEMPTS_PER_DAY, MILESTONES, RULES_VERSION } from '../shared/rules';
 import { nextStreak, parseStreak, visibleStreak } from '../shared/streak';
-import type { BoardResponse, CommunityState, DayResponse, Placement, SubmitResponse } from '../shared/types';
+import type { BoardResponse, CommunityState, DayResponse, Placement, SubmitResponse, YesterdayRecap } from '../shared/types';
 import { DAY_TTL_SECONDS, k, streakKey, subscribedKey } from './keys';
-import { track } from './retention';
+import { rememberUserKeys, track } from './retention';
 import type { Store } from './store';
 
 /** Corrupt/missing numeric Redis values read as null instead of NaN. */
@@ -40,11 +40,22 @@ export async function getDay(store: Store, player: Player, date: string): Promis
   const attempts = num(await store.get(k.attempts(date, player.id))) ?? 0;
   const streak = visibleStreak(parseStreak(await store.get(streakKey(player.id))), date);
   const subscribed = (await store.get(subscribedKey(player.id))) === '1';
+  const yesterday = await yesterdayRecap(store, date);
   return {
     date, rulesVersion: RULES_VERSION, seed: dailySeed(date), cutoffUtc: cutoffFor(date), kit: kitForDate(date),
     playerBest: num(best), attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts),
     currentStreak: streak.currentStreak, bestStreak: streak.bestStreak, subscribed,
+    ...(yesterday ? { yesterday } : {}),
   };
+}
+
+export async function yesterdayRecap(store: Store, today: string): Promise<YesterdayRecap | undefined> {
+  const date = shiftDate(today, -1);
+  const top = await store.zTop(k.board(date), 1);
+  const comm = await community(store, date);
+  if (!top.length && comm.total === 0) return undefined;
+  const topPlayer = top[0] ? ((await store.get(k.name(date, top[0].member))) ?? 'gardener') : null;
+  return { date, topScore: top[0]?.score ?? null, topPlayer, parkTotal: comm.total };
 }
 
 export async function submit(store: Store, player: Player, body: unknown, today: string, allowAnyDate = false): Promise<SubmitResponse> {
@@ -63,6 +74,7 @@ export async function submit(store: Store, player: Player, body: unknown, today:
     const tracked = [k.attempts(date, player.id)];
     if (!result.ok) {
       await track(store, date, ...tracked);
+      await rememberUserKeys(store, player.id, { keys: [k.attempts(date, player.id)], dates: [date] });
       return { ok: false, error: result.error, attemptsLeft: Math.max(0, MAX_ATTEMPTS_PER_DAY - attempts) };
     }
     const prevRaw = await store.get(k.best(date, player.id));
@@ -83,6 +95,10 @@ export async function submit(store: Store, player: Player, body: unknown, today:
     await store.set(streakKey(player.id), JSON.stringify(streak));
     await store.expire(streakKey(player.id), DAY_TTL_SECONDS);
     await track(store, date, ...tracked);
+    await rememberUserKeys(store, player.id, {
+      keys: [streakKey(player.id), k.best(date, player.id), k.layout(date, player.id), k.name(date, player.id), k.attempts(date, player.id)],
+      dates: [date],
+    });
     return {
       ok: true as const, score: result.score, best: improved ? score : prev!, improved,
       community: await community(store, date), attemptsLeft: MAX_ATTEMPTS_PER_DAY - attempts,

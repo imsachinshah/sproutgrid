@@ -20,6 +20,7 @@ const redisStore: Store = {
   zAdd: async (key, member, score) => { await redis.zAdd(key, { member, score }); },
   zTop: async (key, count) => redis.zRange(key, 0, count - 1, { by: 'rank', reverse: true }),
   expire: (key, seconds) => redis.expire(key, seconds),
+  zRem: async (key, members) => { await redis.zRem(key, members); },
 };
 
 const tid = (id: string) => id as T1 | T3;

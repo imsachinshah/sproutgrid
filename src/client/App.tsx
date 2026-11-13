@@ -148,7 +148,7 @@ export function App({ api }: { api: GameApi }) {
       </div>
       <div className="stats"><span>{live.total}</span><small>live</small><span className="tries">{triesLeft} left</span></div>
       <div className="tools">
-        <button className="ghost icon" aria-pressed={soundOn} onClick={() => { const next = !soundOn; setSoundEnabled(next); setSoundOn(next); }} title={soundOn ? 'Sound on' : 'Sound off'}>{soundOn ? '🔊' : '🔇'}</button>
+        <button className="ghost icon" aria-pressed={soundOn} onClick={() => { const next = !soundOn; setSoundEnabled(next); setSoundOn(next); }} title={soundOn ? 'Sound on' : 'Sound off'} aria-label={soundOn ? 'Sound on' : 'Sound off'}>{soundOn ? '🔊' : '🔇'}</button>
         <button className="ghost icon" onClick={() => setShowHowTo(true)} title="How to play">?</button>
         <button className="ghost icon report-link" onClick={() => setShowReport(true)}>Report</button>
         {officialBest !== null && !showResult && <button className="ghost icon" onClick={() => setShowResult(true)}>Result</button>}
@@ -158,14 +158,31 @@ export function App({ api }: { api: GameApi }) {
     {showTip && <p className="hint">Pick a plant, tap a plot square — that square is the shape’s anchor.</p>}
     {toast && <div className="toast">{toast}</div>}
 
-    <div className="board" style={{ touchAction: 'none' }}
+    <div className="board" style={{ touchAction: 'none' }} role="grid" aria-label="Today’s plot" tabIndex={0}
       onPointerDown={(e) => setHover(cellFromPoint(e, e.currentTarget))}
       onPointerMove={(e) => setHover(cellFromPoint(e, e.currentTarget))}
       onPointerLeave={() => setHover(null)}
       onPointerCancel={() => setHover(null)}
       onTouchStart={(e) => { const t = e.touches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
       onTouchMove={(e) => { const t = e.touches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
-      onTouchEnd={(e) => { const t = e.changedTouches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}>
+      onTouchEnd={(e) => { const t = e.changedTouches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
+      onKeyDown={(e) => {
+        const keys: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+        if (e.key in keys) {
+          e.preventDefault();
+          const [dr, dc] = keys[e.key]!;
+          setHover((prev) => {
+            const [r, c] = prev ?? [0, 0];
+            return [Math.max(0, Math.min(BOARD_SIZE - 1, r + dr)), Math.max(0, Math.min(BOARD_SIZE - 1, c + dc))];
+          });
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const cell = hover ?? [0, 0];
+          if (!isFeature(kit, cell[0], cell[1])) tapCell(cell[0], cell[1]);
+        }
+      }}>
       {Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (_, i) => {
         const r = Math.floor(i / BOARD_SIZE), c = i % BOARD_SIZE;
         const cell = grid.grid.cells[r]![c];
@@ -174,7 +191,8 @@ export function App({ api }: { api: GameApi }) {
         const key = `${r},${c}`;
         const g = ghost?.cells.has(key);
         const planted = !!cell;
-        return <button key={i} className={`cell ${feature ? (sun ? 'sun' : 'water') : 'soil'} ${g ? (ghost!.ok ? 'ghost' : 'ghost bad') : ''} ${cell && cell.pieceId === selected ? 'sel' : ''} ${planted && fresh.has(key) ? 'pop' : ''} ${companions.has(key) ? 'companion' : ''}`}
+        const focused = hover && hover[0] === r && hover[1] === c;
+        return <button key={i} className={`cell ${feature ? (sun ? 'sun' : 'water') : 'soil'} ${g ? (ghost!.ok ? 'ghost' : 'ghost bad') : ''} ${cell && cell.pieceId === selected ? 'sel' : ''} ${planted && fresh.has(key) ? 'pop' : ''} ${companions.has(key) ? 'companion' : ''} ${focused ? 'focus-cell' : ''}`}
           style={cell ? { background: PLANT_INFO[cell.plant].color + '55' } : undefined}
           onClick={() => !feature && tapCell(r, c)} aria-label={`row ${r + 1} column ${c + 1}`}>
           {feature ? (sun ? <SunArt /> : <WaterArt />) : cell ? <PlantArt plant={cell.plant} /> : null}

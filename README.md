@@ -59,7 +59,7 @@ Use **Report a problem** in the splash, the play screen, or the result card. You
 
 Per UTC day we store the day’s kit seed, each player’s best score and layout, display name, try count, the leaderboard, park totals, and the day’s post and pinned-comment ids. We also store a per-player daily streak, a subscribed flag, and the last garden flair we awarded. Problem reports include the short note and the player id so we can look into a bug.
 
-Daily, report, and streak keys expire within 30 days. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment my score” action. Garden flair is never applied to moderators of the community, so a MOD flair is left alone.
+Daily, report, and streak keys expire within 30 days. Devvit Web 0.15.2 has no account-deletion trigger, so personal keys are also collected under a per-user index and can be removed by our cleanup helper if that hook arrives later. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment my score” action. Garden flair is never applied to moderators of the community, so a MOD flair is left alone.
 
 ## For reviewers
 

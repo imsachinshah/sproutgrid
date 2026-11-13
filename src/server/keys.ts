@@ -21,6 +21,7 @@ export const streakKey = (userId: string) => `pp:streak:${userId}`;
 export const subscribedKey = (userId: string) => `pp:subscribed:${userId}`;
 export const flairKey = (userId: string) => `pp:flair:${userId}`;
 export const snooKey = (username: string) => `pp:snoo:${username}`;
+export const userIndexKey = (userId: string) => `pp:user:${userId}:index`;
 
 
 export const postMapKey = (postId: string) => `pp:post:${postId.trim()}`;

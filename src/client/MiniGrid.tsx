@@ -9,7 +9,7 @@ export function MiniGrid({ kit, placements }: { kit: Kit; placements: Placement[
     const cell = v.ok ? v.grid.cells[r]![c] : null;
     const sun = kit.sun.some(([a, b]) => a === r && b === c);
     const water = kit.water.some(([a, b]) => a === r && b === c);
-    return <span key={i} style={{ background: cell ? PLANT_INFO[cell.plant].color : sun ? '#ffd45e' : water ? '#9fd8ec' : undefined }} />;
+    return <span key={i} style={{ background: cell ? PLANT_INFO[cell.plant].color : sun ? 'var(--sun)' : water ? 'var(--water)' : undefined }} />;
   })}</div>;
 }
 
@@ -19,6 +19,6 @@ export function KitPreview({ kit }: { kit: Kit }) {
     const r = Math.floor(i / 6), c = i % 6;
     const sun = kit.sun.some(([a, b]) => a === r && b === c);
     const water = kit.water.some(([a, b]) => a === r && b === c);
-    return <span key={i} className={sun ? 'sun' : water ? 'water' : undefined} style={{ background: sun ? '#ffd45e' : water ? '#9fd8ec' : undefined }} />;
+    return <span key={i} className={sun ? 'sun' : water ? 'water' : undefined} style={{ background: sun ? 'var(--sun)' : water ? 'var(--water)' : undefined }} />;
   })}</div>;
 }

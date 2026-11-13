@@ -42,14 +42,20 @@ export function Splash({ api }: { api: GameApi }) {
       <h1>Pocket Plot</h1>
       <p className="tag">Make a clever little garden in about 90 seconds.</p>
       <div className="dayrow">
-        {api.canBrowseDays && <button className="ghost" onClick={() => setDate(shiftDate(date, -1))} aria-label="previous day">‹</button>}
+        {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, -1))} aria-label="previous day">‹</button>}
         <span>{day.date} (UTC)</span>
-        {api.canBrowseDays && <button className="ghost" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
+        {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
       </div>
       <p className="kit-name"><b>{day.kit.name}</b>{day.currentStreak > 0 ? <> · 🔥 {day.currentStreak}-day streak</> : null}</p>
     </header>
     <KitPreview kit={day.kit} />
     {board && <ParkBar board={board} />}
+    {day.yesterday && (day.yesterday.topScore !== null || day.yesterday.parkTotal > 0) && (
+      <p className="recap">{day.yesterday.topScore !== null
+        ? <>Yesterday: <b>{day.yesterday.topScore}</b> pts{day.yesterday.topPlayer ? <> by {day.yesterday.topPlayer}</> : null}{day.yesterday.parkTotal ? <> · park {day.yesterday.parkTotal}</> : null}</>
+        : <>Yesterday’s park: {day.yesterday.parkTotal} pts</>}
+      </p>
+    )}
     <p className="status">
       {day.playerBest !== null ? <>Your best: <b>{day.playerBest}</b> · {day.attemptsLeft} tries left</>
         : saved.placements.length ? <>Garden in progress · {day.attemptsLeft} tries today</>

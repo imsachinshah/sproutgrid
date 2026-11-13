@@ -4,7 +4,7 @@ import { isValidDate } from '../shared/daily';
 import { pickFlair, shouldSkipModeratorFlair, type FlairAward } from '../shared/flair';
 import { board, getDay, submit, type Player } from './core';
 import { DAY_TTL_SECONDS, flairKey, k, subscribedKey } from './keys';
-import { deleteCommentData, deletePostData, recordPost, recordSticky, saveReport } from './retention';
+import { deleteAccountData, deleteCommentData, deletePostData, recordPost, recordSticky, rememberUserKeys, saveReport, triggerUserId } from './retention';
 import type { Store } from './store';
 
 export interface CreatedPost { id: string; url: string }
@@ -97,6 +97,7 @@ export function createApp({ store, currentPlayer, today, createPost, reddit: red
               await redditActions.setFlair(p.name, award);
               await store.set(flairKey(p.id), award.text);
               await store.expire(flairKey(p.id), DAY_TTL_SECONDS);
+              await rememberUserKeys(store, p.id, { keys: [flairKey(p.id)] });
               flair = award.text;
             } catch (e) { console.error('pocket-plot flair failed', e); }
           }
@@ -185,7 +186,15 @@ export function createApp({ store, currentPlayer, today, createPost, reddit: red
     if (redditActions?.subscribe) await redditActions.subscribe();
     await store.set(subscribedKey(p.id), '1');
     await store.expire(subscribedKey(p.id), DAY_TTL_SECONDS);
+    await rememberUserKeys(store, p.id, { keys: [subscribedKey(p.id)] });
     res.json({ ok: true, subscribed: true, subredditName: subName(), preview: !redditActions?.subscribe });
+  }));
+  // Devvit Web 0.15.2 has no onAccountDelete trigger (not in AppTriggersConfig). This helper
+  // endpoint is ready if that hook is added later, and is covered by unit tests.
+  app.post('/internal/account-delete', safe(async (req, res) => {
+    const id = triggerUserId(req.body) ?? (await currentPlayer())?.id ?? null;
+    if (!id) { res.json({ ok: true, deleted: 0 }); return; }
+    res.json(await deleteAccountData(store, id));
   }));
 
   // Malformed JSON bodies and other middleware errors -> JSON, not an HTML error page.
