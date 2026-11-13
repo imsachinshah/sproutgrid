@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GameApi } from './api';
 
 export function ReportModal({ api, date, onClose }: { api: GameApi; date: string; onClose: () => void }) {
@@ -6,6 +6,7 @@ export function ReportModal({ api, date, onClose }: { api: GameApi; date: string
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
   const [error, setError] = useState('');
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const send = async () => {
     setBusy(true); setError('');
     try {
@@ -15,12 +16,12 @@ export function ReportModal({ api, date, onClose }: { api: GameApi; date: string
     } catch { setError('Could not send that note'); }
     finally { setBusy(false); }
   };
-  return <div className="modal" role="dialog" aria-labelledby="report-title">
+  return <div className="modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
     <div>
       <h3 id="report-title">Report a problem</h3>
       {done ? <p>{done}</p> : <>
         <p>Tell us what went wrong. This stays inside SproutGrid — it is optional and never required to play. You can also message the moderators of this community on Reddit.</p>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Short description of the problem" />
+        <textarea autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={4} placeholder="Short description of the problem" />
         {error && <p className="note">{error}</p>}
       </>}
       <div className="controls">

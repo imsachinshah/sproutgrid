@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameApi } from './api';
 import { buildGrid, companionEdges, isFeature, scoreGrid, transformCells } from '../shared/game';
 import { shiftDate, utcDateString } from '../shared/daily';
-import { BOARD_SIZE, PLANT_INFO } from '../shared/rules';
+import { BOARD_SIZE, PLANT_INFO, POINTS } from '../shared/rules';
+import { perfectScore, rateScore } from '../shared/perfect';
 import type { BoardResponse, DayResponse, Placement, SubmitResponse } from '../shared/types';
 import { HowToPlay } from './HowToPlay';
 import { endJourney, interaction, progress, startJourney } from './journeys';
@@ -44,6 +45,10 @@ export function App({ api }: { api: GameApi }) {
   const [previousUnlocked, setPreviousUnlocked] = useState<string[]>([]);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const journeyPlanted = useRef(false);
+  const pointerDown = useRef<{ cell: [number, number] | null; type: string } | null>(null);
+  const skipClickUntil = useRef(0);
+  const loadedToday = useRef(false);
+  const [dayClosed, setDayClosed] = useState(false);
 
 
   useEffect(() => {
@@ -59,13 +64,33 @@ export function App({ api }: { api: GameApi }) {
       setPreviousUnlocked([]);
       setFresh(new Set());
       journeyPlanted.current = false;
+      loadedToday.current = d.date === utcDateString();
+      setDayClosed(false);
       setSelected(d.kit.pieces[0]!.id);
     }, setBoardData).catch((e: unknown) => { if (live) setLoadError(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
   }, [api, date, reload]);
 
   useEffect(() => { if (day && day.date === date) safeStorageSet(saveKey(day.date), JSON.stringify({ placements, orient })); }, [day, date, placements, orient]);
+  useEffect(() => {
+    if (!day) return;
+    // A garden left open past midnight UTC: offer the new day instead of failing on submit.
+    const check = () => { if (loadedToday.current && Date.now() >= Date.parse(day.cutoffUtc)) setDayClosed(true); };
+    check();
+    const t = setInterval(check, 15000);
+    return () => clearInterval(t);
+  }, [day]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 1800); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showReport) setShowReport(false);
+      else if (showHowTo) setShowHowTo(false);
+      else if (showResult) setShowResult(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showReport, showHowTo, showResult]);
   useEffect(() => { if (!fresh.size) return; const t = setTimeout(() => setFresh(new Set()), 420); return () => clearTimeout(t); }, [fresh]);
 
   const kit = day?.kit;
@@ -113,9 +138,25 @@ export function App({ api }: { api: GameApi }) {
   const turn = (kind: 'rotate' | 'flip') => {
     if (!selected) return;
     const cur = o(selected);
-    setOrient({ ...orient, [selected]: kind === 'rotate' ? { ...cur, rotation: (cur.rotation + 1) % 4 } : { ...cur, flip: !cur.flip } });
+    const nextOrient = kind === 'rotate' ? { ...cur, rotation: (cur.rotation + 1) % 4 } : { ...cur, flip: !cur.flip };
+    const planted = placements.find((p) => p.pieceId === selected);
+    if (planted) {
+      // Turn a planted piece in place around its anchor cell, if it still fits.
+      const piece = kit.pieces.find((p) => p.id === selected)!;
+      const oldFirst = transformCells(piece.cells, planted.rotation, planted.flip)[0]!;
+      const newFirst = transformCells(piece.cells, nextOrient.rotation, nextOrient.flip)[0]!;
+      const moved: Placement = { pieceId: selected, ...nextOrient, row: planted.row + oldFirst[0] - newFirst[0], col: planted.col + oldFirst[1] - newFirst[1] };
+      const rest = placements.filter((p) => p.pieceId !== selected);
+      if (!buildGrid(kit, [...rest, moved]).ok) { setToast('No room to turn it there — tap it to lift it'); blip('bad'); return; }
+      commit(placements.map((p) => (p.pieceId === selected ? moved : p)));
+      const cells = transformCells(piece.cells, moved.rotation, moved.flip);
+      setFresh(new Set(cells.map(([dr, dc]) => `${moved.row + dr},${moved.col + dc}`)));
+      blip('place');
+    }
+    setOrient({ ...orient, [selected]: nextOrient });
     void interaction(kind);
   };
+  const selectByIndex = (i: number) => { const p = kit.pieces[i]; if (p) setSelected(p.id); };
   const undo = () => { const prev = history[history.length - 1]; if (!prev) return; setHistory(history.slice(0, -1)); setPlacements(prev); setResult(null); void interaction('undo'); };
   const doSubmit = async () => {
     setBusy(true);
@@ -130,7 +171,11 @@ export function App({ api }: { api: GameApi }) {
         setDay({ ...day, playerBest: res.best, attemptsLeft: res.attemptsLeft, currentStreak: res.currentStreak, bestStreak: res.bestStreak });
         void endJourney({ complete: true, score: res.score.total, win: res.score.fullKit > 0 });
         api.board(day.date).then(setBoardData).catch(() => { /* keep previous park view */ });
-      } else { setToast(res.error); void endJourney({ complete: false }); }
+      } else {
+        if (/closed/i.test(res.error)) setDayClosed(true);
+        setToast(res.error);
+        void endJourney({ complete: false });
+      }
     } catch {
       setToast('Couldn’t reach the garden server — try again');
     } finally { setBusy(false); }
@@ -138,6 +183,7 @@ export function App({ api }: { api: GameApi }) {
   const officialBest = result?.ok ? result.best : day.playerBest;
   const triesLeft = result?.ok ? result.attemptsLeft : (result && !result.ok && result.attemptsLeft !== undefined ? result.attemptsLeft : day.attemptsLeft);
   const okResult = result?.ok ? result : null;
+  const perfect = perfectScore(kit);
 
   return <div className="play">
     <header className="topbar">
@@ -146,7 +192,7 @@ export function App({ api }: { api: GameApi }) {
         <span><b>{kit.name}</b> · {day.date} (UTC)</span>
         {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
       </div>
-      <div className="stats"><span>{live.total}</span><small>live</small><span className="tries">{triesLeft} left</span></div>
+      <div className="stats" aria-live="polite"><span className="live-score">{live.total}</span><small>{perfect !== null ? `/ ${perfect} perfect` : 'live'}</small><span className="tries">{triesLeft} tr{triesLeft === 1 ? 'y' : 'ies'} left</span></div>
       <div className="tools">
         <button className="ghost icon" aria-pressed={soundOn} onClick={() => { const next = !soundOn; setSoundEnabled(next); setSoundOn(next); }} title={soundOn ? 'Sound on' : 'Sound off'} aria-label={soundOn ? 'Sound on' : 'Sound off'}>{soundOn ? '🔊' : '🔇'}</button>
         <button className="ghost icon" onClick={() => setShowHowTo(true)} title="How to play">?</button>
@@ -155,17 +201,36 @@ export function App({ api }: { api: GameApi }) {
       </div>
     </header>
 
-    {showTip && <p className="hint">Pick a plant, tap a plot square — that square is the shape’s anchor.</p>}
-    {toast && <div className="toast">{toast}</div>}
+    <div className="today-rules" aria-label="Today’s bonuses">
+      <span><i className="chip sun" /> <i className="chip water" /> +{POINTS.sun} per plant cell beside sun or water</span>
+      <span className="companions"><i className="dot" style={{ background: PLANT_INFO[kit.companions[0]].color }} />{PLANT_INFO[kit.companions[0]].name} + <i className="dot" style={{ background: PLANT_INFO[kit.companions[1]].color }} />{PLANT_INFO[kit.companions[1]].name} +{POINTS.companion} per shared edge</span>
+    </div>
+    {dayClosed && <div className="day-banner" role="status"><span>🌱 A new garden is ready.</span><button onClick={() => { setDayClosed(false); setShowResult(false); setDate(utcDateString()); setReload((n) => n + 1); }}>Play today’s garden</button></div>}
+    {showTip && <p className="hint">Pick a plant below, then tap a square — or drag on the plot and lift where the preview fits.</p>}
+    {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
 
+    <div className="play-body">
     <div className="board" style={{ touchAction: 'none' }} role="grid" aria-label="Today’s plot" tabIndex={0}
-      onPointerDown={(e) => setHover(cellFromPoint(e, e.currentTarget))}
+      onPointerDown={(e) => {
+        const cell = cellFromPoint(e, e.currentTarget);
+        pointerDown.current = { cell, type: e.pointerType };
+        setHover(cell);
+      }}
       onPointerMove={(e) => setHover(cellFromPoint(e, e.currentTarget))}
-      onPointerLeave={() => setHover(null)}
-      onPointerCancel={() => setHover(null)}
-      onTouchStart={(e) => { const t = e.touches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
-      onTouchMove={(e) => { const t = e.touches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
-      onTouchEnd={(e) => { const t = e.changedTouches[0]; if (t) setHover(cellFromPoint(t, e.currentTarget)); }}
+      onPointerUp={(e) => {
+        const down = pointerDown.current;
+        pointerDown.current = null;
+        if (!down || down.type === 'mouse') return;
+        const cell = cellFromPoint(e, e.currentTarget);
+        // A touch that slid to another square plants where the finger lifts (the preview follows the finger).
+        if (cell && down.cell && (cell[0] !== down.cell[0] || cell[1] !== down.cell[1])) {
+          skipClickUntil.current = Date.now() + 500;
+          if (!isFeature(kit, cell[0], cell[1])) tapCell(cell[0], cell[1]);
+        }
+        setHover(null);
+      }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(null); }}
+      onPointerCancel={() => { pointerDown.current = null; setHover(null); }}
       onKeyDown={(e) => {
         const keys: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
         if (e.key in keys) {
@@ -177,6 +242,11 @@ export function App({ api }: { api: GameApi }) {
           });
           return;
         }
+        const k = e.key.toLowerCase();
+        if (k === 'r') { e.preventDefault(); turn('rotate'); return; }
+        if (k === 'f') { e.preventDefault(); turn('flip'); return; }
+        if (k === 'u' || (k === 'z' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); undo(); return; }
+        if (/^[1-6]$/.test(k)) { e.preventDefault(); selectByIndex(Number(k) - 1); return; }
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           const cell = hover ?? [0, 0];
@@ -194,12 +264,14 @@ export function App({ api }: { api: GameApi }) {
         const focused = hover && hover[0] === r && hover[1] === c;
         return <button key={i} className={`cell ${feature ? (sun ? 'sun' : 'water') : 'soil'} ${g ? (ghost!.ok ? 'ghost' : 'ghost bad') : ''} ${cell && cell.pieceId === selected ? 'sel' : ''} ${planted && fresh.has(key) ? 'pop' : ''} ${companions.has(key) ? 'companion' : ''} ${focused ? 'focus-cell' : ''}`}
           style={cell ? { background: PLANT_INFO[cell.plant].color + '55' } : undefined}
-          onClick={() => !feature && tapCell(r, c)} aria-label={`row ${r + 1} column ${c + 1}`}>
+          onClick={() => { if (Date.now() < skipClickUntil.current) return; if (!feature) tapCell(r, c); }}
+          aria-label={`row ${r + 1} column ${c + 1}${feature ? (sun ? ', sun' : ', water') : cell ? `, ${PLANT_INFO[cell.plant].name}` : ''}`}>
           {feature ? (sun ? <SunArt /> : <WaterArt />) : cell ? <PlantArt plant={cell.plant} /> : null}
         </button>;
       })}
     </div>
 
+    <div className="side">
     <div className="controls">
       <button onClick={() => turn('rotate')} disabled={!selected}>⟳ Rotate</button>
       <button onClick={() => turn('flip')} disabled={!selected}>⇋ Flip</button>
@@ -221,13 +293,15 @@ export function App({ api }: { api: GameApi }) {
       })}
     </div>
 
-    <button className="submit" onClick={doSubmit} disabled={busy}>{busy ? 'Checking…' : 'Submit garden'}</button>
-    <p className="note">Official best: {officialBest ?? '—'} · {triesLeft} tries left today</p>
+    <button className="submit" onClick={doSubmit} disabled={busy || triesLeft <= 0 || !placements.length}>{busy ? 'Checking…' : triesLeft <= 0 ? 'No tries left today' : !placements.length ? 'Plant something to submit' : placements.length < kit.pieces.length ? `Submit garden (${placements.length}/${kit.pieces.length} plants)` : 'Submit garden'}</button>
+    <p className="note">Official best: {officialBest ?? '—'}{officialBest !== null ? ` (${rateScore(kit, officialBest).label})` : ''} · {triesLeft} tr{triesLeft === 1 ? 'y' : 'ies'} left today</p>
+    </div>
+    </div>
 
     {showResult && officialBest !== null && <ResultCard
       kit={kit} date={day.date} cutoffUtc={day.cutoffUtc} result={okResult}
       previousBest={previousBest} officialBest={officialBest} board={boardData} triesLeft={triesLeft}
-      shareText={okResult ? shareLine(day.date, okResult.score) : `🌱 SproutGrid ${day.date} — I grew a ${officialBest}-point garden. Can you beat it?`} api={api}
+      shareText={shareLine(kit, day.date, officialBest, okResult?.score.placedPieces)} api={api}
       subredditName={day.subredditName} subscribed={subscribed}
       currentStreak={day.currentStreak} bestStreak={day.bestStreak} previousUnlocked={previousUnlocked}
       onPlayAgain={() => setShowResult(false)}

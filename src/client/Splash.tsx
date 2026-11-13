@@ -7,6 +7,7 @@ import { startJourney } from './journeys';
 import { playTodaysGarden } from './play';
 import { ReportModal } from './ReportModal';
 import { shiftDate, utcDateString } from '../shared/daily';
+import { perfectScore, rateScore } from '../shared/perfect';
 import { parseSavedLayout, safeStorageGet, safeStorageSet } from './saved';
 import type { BoardResponse, DayResponse } from '../shared/types';
 
@@ -35,6 +36,7 @@ export function Splash({ api }: { api: GameApi }) {
 
   if (loadError) return <div className="splash"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
   if (!day) return <div className="splash loading">Unpacking seeds…</div>;
+  const perfect = perfectScore(day.kit);
   const saved = parseSavedLayout(day.kit, safeStorageGet(`pp:layout:${day.date}`));
 
   return <div className="splash">
@@ -46,7 +48,7 @@ export function Splash({ api }: { api: GameApi }) {
         <span>{day.date} (UTC)</span>
         {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
       </div>
-      <p className="kit-name"><b>{day.kit.name}</b>{day.currentStreak > 0 ? <> · 🔥 {day.currentStreak}-day streak</> : null}</p>
+      <p className="kit-name"><b>{day.kit.name}</b>{perfect !== null ? <> · perfect {perfect}</> : null}{day.currentStreak > 0 ? <> · 🔥 {day.currentStreak}-day streak</> : null}</p>
     </header>
     <KitPreview kit={day.kit} />
     {board && <ParkBar board={board} />}
@@ -57,11 +59,11 @@ export function Splash({ api }: { api: GameApi }) {
       </p>
     )}
     <p className="status">
-      {day.playerBest !== null ? <>Your best: <b>{day.playerBest}</b> · {day.attemptsLeft} tries left</>
+      {day.playerBest !== null ? <>Your best: <b>{day.playerBest}</b> {rateScore(day.kit, day.playerBest).emoji} {rateScore(day.kit, day.playerBest).label} · {day.attemptsLeft} tries left</>
         : saved.placements.length ? <>Garden in progress · {day.attemptsLeft} tries today</>
         : <>{day.attemptsLeft} tries today</>}
     </p>
-    <button className="submit play-cta" onClick={(e) => { void startJourney(); void playTodaysGarden(e.nativeEvent); }}>Play today’s garden</button>
+    <button className="submit play-cta" onClick={(e) => { void startJourney(); void playTodaysGarden(e.nativeEvent); }}>{day.playerBest !== null ? (day.attemptsLeft > 0 ? 'Improve my garden' : 'See my garden') : 'Play today’s garden'}</button>
     <button className="ghost report-link" onClick={() => setReport(true)}>Report a problem</button>
     {report && <ReportModal api={api} date={day.date} onClose={() => setReport(false)} />}
   </div>;

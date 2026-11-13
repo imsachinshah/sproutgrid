@@ -10,6 +10,8 @@ type Telemetry = {
 let client: Telemetry | null | undefined;
 async function load(): Promise<Telemetry | null> {
   if (client !== undefined) return client;
+  // The local preview has no /api/telemetry routes; only the Reddit build sends Journeys events.
+  if (import.meta.env?.MODE !== 'devvit') { client = null; return client; }
   try {
     const mod = await import('@devvit/analytics/client/reddit') as { telemetry?: Telemetry };
     client = mod.telemetry ?? null;

@@ -10,7 +10,7 @@ It is meant for anyone who likes a short daily puzzle. You do not need an accoun
 2. Pick a plant, then tap a square on the plot. That square is the shape’s anchor (its first, top-left-most cell). Rotate or flip before you place. Tap a planted piece to lift it.
 3. Score comes from planted cells, plants sitting next to sun or water, companion plants sharing an edge, and a small bonus if you place the whole kit. There is no timer and no speed bonus.
 4. You have 25 tries per day. Only your best official, server-checked score counts. Each person can add at most 100 points to that day’s community park.
-5. After you submit, you see one result card: your official score, daily streak, whether it is a new best, how much you added to the park, tries left, and a countdown to the next UTC day. From there you can try again (if you have tries left), copy a spoiler-free share line, optionally comment your score as yourself, or subscribe to the community. None of those sharing steps are required to play.
+5. After you submit, you see one result card: your official score, daily streak, whether it is a new best, how much you added to the park, tries left, and a countdown to the next UTC day. From there you can try again (if you have tries left), copy a spoiler-free share line, optionally comment your score as yourself (“Comment score”), or subscribe to the community. None of those sharing steps are required to play.
 
 The feed shows a short splash card for the day (name, date, today’s plot, park progress). Tap **Play today’s garden** to open the full puzzle. The feed card itself does not scroll.
 
@@ -20,6 +20,8 @@ The feed shows a short splash card for the day (name, date, today’s plot, park
 - Sun: +3 per plant cell next to a sun tile (orthogonally). Water: +3 per plant cell next to a water tile.
 - Companions: +8 per shared edge between the day’s two companion plants.
 - You cannot plant on sun or water tiles.
+- Every day has one perfect score (worked out ahead of time by an exact solver and checked by tests). The game shows your score out of it and a rating: Seedling, Budding garden, Green thumb, Master gardener, or Perfect garden.
+- Controls: tap a plant, then tap a square (a dashed preview shows where it lands). On a phone you can also drag on the plot and lift where it fits. Rotate or flip works on a planted piece too, if it still fits. Keyboard: arrows, Enter, R rotate, F flip, U undo, 1–6 pick a plant, Esc closes windows.
 
 ## Local preview (no Reddit login)
 
@@ -59,7 +61,7 @@ Use **Report a problem** in the splash, the play screen, or the result card. You
 
 Per UTC day we store the day’s kit seed, each player’s best score and layout, display name, try count, the leaderboard, park totals, and the day’s post and pinned-comment ids. We also store a per-player daily streak, a subscribed flag, and the last garden flair we awarded. Problem reports include the short note and the player id so we can look into a bug.
 
-Daily, report, and streak keys expire within 30 days. Devvit Web 0.15.2 has no account-deletion trigger, so personal keys are also collected under a per-user index and can be removed by our cleanup helper if that hook arrives later. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment my score” action. Garden flair is never applied to moderators of the community, so a MOD flair is left alone.
+Daily, report, and streak keys expire within 30 days. Devvit Web 0.15.2 has no account-deletion trigger, so personal keys are also collected under a per-user index and can be removed by our cleanup helper if that hook arrives later. If a daily post is deleted on Reddit, we delete the stored records for that post and day. If a comment we recorded is deleted, we delete that stored comment. We do not post scores or comments as you unless you confirm a separate “Comment score” action. Garden flair is never applied to moderators of the community, so a MOD flair is left alone.
 
 ## For reviewers
 
