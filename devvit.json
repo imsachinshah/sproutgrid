@@ -64,5 +64,8 @@
         "cron": "0 0 * * *"
       }
     }
+  },
+  "dev": {
+    "subreddit": "sproutgrid_dev"
   }
 }
