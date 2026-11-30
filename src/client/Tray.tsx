@@ -24,7 +24,7 @@ export const Tray = memo(function Tray({ pieces, orient, placedIds, selected, on
         <div className="shape" style={{ gridTemplateColumns: `repeat(${w}, var(--sq))`, gridTemplateRows: `repeat(${h}, var(--sq))` }}>
           {cells.map(([r, c]) => <span key={`${r}-${c}`} style={{ gridRow: r + 1, gridColumn: c + 1, background: PLANT_INFO[p.plant].color }} />)}
         </div>
-        <small>{PLANT_INFO[p.plant].name}{isPlaced ? ' ✓' : ''}</small>
+        <small>{PLANT_INFO[p.plant].name}</small>
       </button>;
     })}
   </div>;

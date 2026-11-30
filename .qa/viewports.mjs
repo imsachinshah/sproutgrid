@@ -1,5 +1,5 @@
 // Responsive + functional checks against the real Reddit bundle served by .qa/devserver.ts.
-import { chromium } from '/home/box/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4183';
 const OUT = '/workspace/pocket-plot/screenshots/perf-pass';
@@ -78,14 +78,14 @@ const sol = await (await fetch(`${BASE}/__solution`)).json();
   await page.waitForSelector('.board .cell');
   for (const s of sol) {
     await page.locator('.tray .piece').nth(s.index).click();
-    for (let i = 0; i < s.rotation; i++) await page.getByRole('button', { name: '⟳ Rotate' }).click();
-    if (s.flip) await page.getByRole('button', { name: '⇋ Flip' }).click();
+    for (let i = 0; i < s.rotation; i++) await page.getByRole('button', { name: 'Rotate' }).click();
+    if (s.flip) await page.getByRole('button', { name: 'Flip' }).click();
     await page.locator(`#cell-${s.anchor[0]}-${s.anchor[1]}`).click();
   }
   const placed = await page.locator('.tray .piece.placed').count();
   const live = await page.locator('.live-score').innerText();
   // undo then redo-by-click
-  await page.getByRole('button', { name: '↶ Undo' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   const afterUndo = await page.locator('.tray .piece.placed').count();
   const last = sol[sol.length - 1];
   await page.locator(`#cell-${last.anchor[0]}-${last.anchor[1]}`).click();
@@ -153,8 +153,8 @@ const sol = await (await fetch(`${BASE}/__solution`)).json();
   let ghostSeen = false;
   for (const s of sol) {
     await page.locator('.tray .piece').nth(s.index).tap();
-    for (let i = 0; i < s.rotation; i++) await page.getByRole('button', { name: '⟳ Rotate' }).tap();
-    if (s.flip) await page.getByRole('button', { name: '⇋ Flip' }).tap();
+    for (let i = 0; i < s.rotation; i++) await page.getByRole('button', { name: 'Rotate' }).tap();
+    if (s.flip) await page.getByRole('button', { name: 'Flip' }).tap();
     const from = await center(5, 5 - (s.anchor[1] === 5 ? 1 : 0));
     const to = await center(s.anchor[0], s.anchor[1]);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from.x, y: from.y }] });

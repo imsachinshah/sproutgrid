@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { GameApi } from './api';
+import { Icon, Mark, shortDate } from './Icons';
 import { KitPreview } from './KitPreview';
 import { loadDayAndBoard } from './load';
-import { ParkBar } from './ParkBar';
 import { playTodaysGarden, preloadExpandedMode } from './play';
 import { ReportModal } from './ReportModal';
 import { DATE_KEY, hasSavedProgress, initialDate, safeStorageSet } from './storage';
@@ -31,37 +31,48 @@ export function Splash({ api }: { api: GameApi }) {
     return () => { live = false; };
   }, [api, date, reload]);
 
-  if (loadError) return <div className="splash loading"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
+  if (loadError) return <div className="splash loading"><p>Couldn’t load today’s garden ({loadError})</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
   if (!day) return <div className="splash loading" role="status">Unpacking seeds…</div>;
+
   const perfect = perfectScore(day.kit);
-  const rating = day.playerBest !== null ? rateScore(day.kit, day.playerBest) : null;
+  const played = day.playerBest !== null;
+  const rating = played ? rateScore(day.kit, day.playerBest!) : null;
+  const gap = played && perfect !== null ? Math.max(0, perfect - day.playerBest!) : null;
+  const inProgress = !played && hasSavedProgress(day.date);
+  const cta = played ? (day.attemptsLeft > 0 ? 'Improve my garden' : 'See my garden') : inProgress ? 'Continue my garden' : 'Play today’s garden';
+  const sub = played && rating
+    ? (gap === 0 ? 'You found today’s perfect garden' : `${rating.label}, ${gap} ${gap === 1 ? 'point' : 'points'} from perfect`)
+    : 'Fit six plants into one small plot. Everyone gets the same plot today';
+  const y = day.yesterday;
 
   return <div className="splash">
-    <header>
-      <h1>SproutGrid</h1>
-      <p className="tag">Make a clever little garden in about 90 seconds.</p>
-      <div className="dayrow">
-        {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, -1))} aria-label="previous day">‹</button>}
-        <span>{day.date} (UTC)</span>
-        {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
-      </div>
-      <p className="kit-name"><b>{day.kit.name}</b>{perfect !== null ? <> · perfect {perfect}</> : null}{day.currentStreak > 0 ? <> · 🔥 {day.currentStreak}-day streak</> : null}</p>
+    <header className="sp-top">
+      <span className="wordmark"><Mark />SproutGrid</span>
+      <span className="sp-date">
+        {api.canBrowseDays && <button className="quiet icon" onClick={() => setDate(shiftDate(date, -1))} aria-label="Previous day"><Icon name="left" /></button>}
+        <span className="num" title={`${day.date} UTC`}>{shortDate(day.date)}</span>
+        {api.canBrowseDays && <button className="quiet icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="Next day"><Icon name="right" /></button>}
+      </span>
     </header>
-    <KitPreview kit={day.kit} />
-    {board && <ParkBar board={board} />}
-    {day.yesterday && (day.yesterday.topScore !== null || day.yesterday.parkTotal > 0) && (
-      <p className="recap">{day.yesterday.topScore !== null
-        ? <>Yesterday: <b>{day.yesterday.topScore}</b> pts{day.yesterday.topPlayer ? <> by {day.yesterday.topPlayer}</> : null}{day.yesterday.parkTotal ? <> · park {day.yesterday.parkTotal}</> : null}</>
-        : <>Yesterday’s park: {day.yesterday.parkTotal} pts</>}
-      </p>
-    )}
-    <p className="status">
-      {rating && day.playerBest !== null ? <>Your best: <b>{day.playerBest}</b> {rating.emoji} {rating.label} · {day.attemptsLeft} tries left</>
-        : hasSavedProgress(day.date) ? <>Garden in progress · {day.attemptsLeft} tries today</>
-        : <>{day.attemptsLeft} tries today</>}
-    </p>
-    <button className="submit play-cta" onClick={(e) => { void playTodaysGarden(e.nativeEvent); }}>{day.playerBest !== null ? (day.attemptsLeft > 0 ? 'Improve my garden' : 'See my garden') : 'Play today’s garden'}</button>
-    <button className="ghost report-link" onClick={() => setReport(true)}>Report a problem</button>
+    <div className="sp-copy">
+      <h1>{day.kit.name}</h1>
+      <p className="sp-sub">{sub}</p>
+    </div>
+    <div className="sp-plot"><KitPreview kit={day.kit} /></div>
+    <dl className="figures">
+      <div><dt>Perfect</dt><dd className="num">{perfect ?? '?'}</dd></div>
+      {played
+        ? <div><dt>Your best</dt><dd className="num accent">{day.playerBest}</dd></div>
+        : <div><dt>Gardeners</dt><dd className="num">{board ? board.community.contributors : ''}</dd></div>}
+      {day.currentStreak > 0
+        ? <div><dt>Streak</dt><dd className="num">{day.currentStreak} {day.currentStreak === 1 ? 'day' : 'days'}</dd></div>
+        : <div><dt>Tries left</dt><dd className="num">{day.attemptsLeft}</dd></div>}
+    </dl>
+    <button className="primary play-cta" onClick={(e) => { void playTodaysGarden(e.nativeEvent); }}>{cta}</button>
+    <footer className="sp-foot">
+      <span className="recap">{y && y.topScore !== null ? <>Yesterday’s top <span className="num">{y.topScore}</span>{y.topPlayer ? <> by {y.topPlayer}</> : null}</> : 'New plot daily at 00:00 UTC'}</span>
+      <button className="link report-link" onClick={() => setReport(true)}>Report a problem</button>
+    </footer>
     {report && <ReportModal api={api} date={day.date} onClose={() => setReport(false)} />}
   </div>;
 }

@@ -7,6 +7,7 @@ import { PLANT_INFO, POINTS } from '../shared/rules';
 import { perfectScore, rateScore } from '../shared/perfect';
 import type { BoardResponse, DayResponse, Placement, SubmitResponse } from '../shared/types';
 import { HowToPlay } from './HowToPlay';
+import { Icon, shortDate } from './Icons';
 import { endJourney, interaction, progress, startJourney } from './journeys';
 import { loadDayAndBoard } from './load';
 import { ReportModal } from './ReportModal';
@@ -124,7 +125,7 @@ export function App({ api }: { api: GameApi }) {
     return { cells: keysOf(p, transformCells(piece.cells, p.rotation, p.flip)), ok: buildGrid(kit, [...placements, p]).ok };
   }, [kit, selected, hover, placedIds, placements, anchored, pieceById]);
 
-  if (loadError) return <div className="loading"><p>Couldn’t load today’s garden ({loadError}).</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
+  if (loadError) return <div className="loading"><p>Couldn’t load today’s garden ({loadError})</p><button onClick={() => setReload((n) => n + 1)}>Try again</button></div>;
   if (!day || !kit || !grid || !grid.ok || !live) return <div className="loading" role="status">Unpacking seeds…</div>;
 
   const commit = (next: Placement[]) => {
@@ -138,7 +139,7 @@ export function App({ api }: { api: GameApi }) {
     const here = grid.grid.cells[r]![c];
     if (here) { commit(placements.filter((p) => p.pieceId !== here.pieceId)); setSelected(here.pieceId); return; }
     if (!selected) { say('Pick a plant from the tray first'); blip('bad'); return; }
-    if (placements.some((p) => p.pieceId === selected)) { say('That plant is already planted — tap it to lift it'); blip('bad'); return; }
+    if (placements.some((p) => p.pieceId === selected)) { say('That plant is already planted. Tap it to lift it'); blip('bad'); return; }
     const p = anchored(selected, r, c);
     if (!p) return;
     const next = [...placements, p];
@@ -164,7 +165,7 @@ export function App({ api }: { api: GameApi }) {
       const newFirst = transformCells(piece.cells, nextOrient.rotation, nextOrient.flip)[0]!;
       const moved: Placement = { pieceId: selected, ...nextOrient, row: planted.row + oldFirst[0] - newFirst[0], col: planted.col + oldFirst[1] - newFirst[1] };
       const rest = placements.filter((p) => p.pieceId !== selected);
-      if (!buildGrid(kit, [...rest, moved]).ok) { say('No room to turn it there — tap it to lift it'); blip('bad'); return; }
+      if (!buildGrid(kit, [...rest, moved]).ok) { say('No room to turn it there. Tap it to lift it'); blip('bad'); return; }
       commit(placements.map((p) => (p.pieceId === selected ? moved : p)));
       setFresh(keysOf(moved, transformCells(piece.cells, moved.rotation, moved.flip)));
       blip('place');
@@ -221,7 +222,7 @@ export function App({ api }: { api: GameApi }) {
       }
     } catch (e) {
       console.warn('SproutGrid: submit failed', e);
-      if (gen === generation.current) say('Couldn’t reach the garden server — try again');
+      if (gen === generation.current) say('Couldn’t reach the garden server. Try again');
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -232,48 +233,55 @@ export function App({ api }: { api: GameApi }) {
   const triesLeft = result?.ok ? result.attemptsLeft : (result && !result.ok && result.attemptsLeft !== undefined ? result.attemptsLeft : day.attemptsLeft);
   const okResult = result?.ok ? result : null;
   const perfect = perfectScore(kit);
-  const submitLabel = busy ? 'Checking…' : triesLeft <= 0 ? 'No tries left today' : !placements.length ? 'Plant something to submit'
-    : placements.length < kit.pieces.length ? `Submit garden (${placements.length}/${kit.pieces.length} plants)` : 'Submit garden';
+  const submitLabel = busy ? 'Checking…' : triesLeft <= 0 ? 'No tries left today' : !placements.length ? 'Pick a plant, then tap the plot'
+    : placements.length < kit.pieces.length ? `Submit garden (${placements.length} of ${kit.pieces.length} plants)` : 'Submit garden';
+  const [compA, compB] = kit.companions;
 
   return <div className="play">
     <header className="topbar">
-      <div className="meta">
-        {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, -1))} aria-label="previous day">‹</button>}
-        <span><b>{kit.name}</b> · {day.date} (UTC)</span>
-        {api.canBrowseDays && <button className="ghost icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="next day">›</button>}
+      <div className="title">
+        {api.canBrowseDays && <button className="quiet icon" onClick={() => setDate(shiftDate(date, -1))} aria-label="Previous day"><Icon name="left" /></button>}
+        <div className="title-text">
+          <h1>{kit.name}</h1>
+          <p className="meta"><span className="num">{shortDate(day.date)}</span><span>{triesLeft} {triesLeft === 1 ? 'try' : 'tries'} left</span>{officialBest !== null && <span>Best <span className="num">{officialBest}</span></span>}</p>
+        </div>
+        {api.canBrowseDays && <button className="quiet icon" onClick={() => setDate(shiftDate(date, 1))} aria-label="Next day"><Icon name="right" /></button>}
       </div>
-      <div className="stats" aria-live="polite"><span className="live-score">{live.total}</span><small>{perfect !== null ? `/ ${perfect} perfect` : 'live'}</small><span className="tries">{triesLeft} tr{triesLeft === 1 ? 'y' : 'ies'} left</span></div>
       <div className="tools">
-        <button className="ghost icon" aria-pressed={soundOn} onClick={() => { const next = !soundOn; setSoundEnabled(next); setSoundOn(next); }} title={soundOn ? 'Sound on' : 'Sound off'} aria-label={soundOn ? 'Sound on' : 'Sound off'}>{soundOn ? '🔊' : '🔇'}</button>
-        <button className="ghost icon" onClick={() => setShowHowTo(true)} title="How to play" aria-label="How to play">?</button>
-        <button className="ghost icon report-link" onClick={() => setShowReport(true)}>Report</button>
-        {officialBest !== null && !showResult && <button className="ghost icon" onClick={() => setShowResult(true)}>Result</button>}
+        {officialBest !== null && !showResult && <button className="quiet result-link" onClick={() => setShowResult(true)}>Result</button>}
+        <button className="quiet icon" aria-pressed={soundOn} onClick={() => { const next = !soundOn; setSoundEnabled(next); setSoundOn(next); }} title={soundOn ? 'Sound on' : 'Sound off'} aria-label={soundOn ? 'Sound on' : 'Sound off'}><Icon name={soundOn ? 'soundOn' : 'soundOff'} /></button>
+        <button className="quiet icon" onClick={() => setShowHowTo(true)} title="How to play" aria-label="How to play"><Icon name="help" /></button>
+        <button className="quiet icon report-link" onClick={() => setShowReport(true)} title="Report a problem" aria-label="Report a problem"><Icon name="flag" /></button>
       </div>
     </header>
 
-    <div className="today-rules" aria-label="Today’s bonuses">
-      <span><i className="chip sun" /> <i className="chip water" /> +{POINTS.sun} per plant cell beside sun or water</span>
-      <span className="companions"><i className="dot" style={{ background: PLANT_INFO[kit.companions[0]].color }} />{PLANT_INFO[kit.companions[0]].name} + <i className="dot" style={{ background: PLANT_INFO[kit.companions[1]].color }} />{PLANT_INFO[kit.companions[1]].name} +{POINTS.companion} per shared edge</span>
-    </div>
-    {dayClosed && <div className="day-banner" role="status"><span>🌱 A new garden is ready.</span><button onClick={() => { setDayClosed(false); setShowResult(false); setDate(utcDateString()); setReload((n) => n + 1); }}>Play today’s garden</button></div>}
+    {dayClosed && <div className="day-banner" role="status"><span>A new garden is ready</span><button className="primary" onClick={() => { setDayClosed(false); setShowResult(false); setDate(utcDateString()); setReload((n) => n + 1); }}>Play today’s garden</button></div>}
     {toast && <div key={toast.id} className="toast" role="status" aria-live="polite">{toast.text}</div>}
 
     <div className="play-body">
-      <Board kit={kit} grid={grid.grid} selected={selected} ghost={ghost} fresh={fresh} companions={companions}
-        hover={hover} onHover={setHover} onTap={tapCell} onShortcut={onShortcut} />
+      <div className="board-col">
+        <div className="scorebar">
+          <div className="today-rules" aria-label="Today’s bonuses">
+            <span title={`+${POINTS.sun} for each plant square beside sun or water`}><i className="chip sun" /><i className="chip water" /><span className="num">+{POINTS.sun}</span><span className="wide-only">beside sun or water</span><span className="narrow-only">beside</span></span>
+            <span className="companions" title={`+${POINTS.companion} for each edge ${PLANT_INFO[compA].name} and ${PLANT_INFO[compB].name} share`}><i className="dot" style={{ background: PLANT_INFO[compA].color }} />{PLANT_INFO[compA].name}<i className="dot" style={{ background: PLANT_INFO[compB].color }} />{PLANT_INFO[compB].name}<span className="num">+{POINTS.companion}</span></span>
+          </div>
+          <p className="stats" aria-live="polite"><span className="live-score num">{live.total}</span>{perfect !== null && <span className="of num">/ {perfect}</span>}</p>
+        </div>
+        <Board kit={kit} grid={grid.grid} selected={selected} ghost={ghost} fresh={fresh} companions={companions}
+          hover={hover} onHover={setHover} onTap={tapCell} onShortcut={onShortcut} />
+      </div>
 
       <div className="side">
-        {/* Below the plot, so hiding it after the first plant never shifts the plot under the player's finger. */}
-        {showTip && <p className="hint">Tip: pick a plant below, then tap a square on the plot — or drag and lift where the preview fits.</p>}
+        {showTip && <p className="hint">Pick a plant, then tap a square on the plot. You can also drag on the plot and lift where the preview fits.</p>}
         <div className="controls">
-          <button onClick={() => turn('rotate')} disabled={busy || !selected} aria-keyshortcuts="R">⟳ Rotate</button>
-          <button onClick={() => turn('flip')} disabled={busy || !selected} aria-keyshortcuts="F">⇋ Flip</button>
-          <button onClick={undo} disabled={busy || !history.length} aria-keyshortcuts="U">↶ Undo</button>
-          <button onClick={clear} disabled={busy || !placements.length}>Clear</button>
+          <button data-act="rotate" onClick={() => turn('rotate')} disabled={busy || !selected} aria-keyshortcuts="R"><Icon name="rotate" />Rotate</button>
+          <button data-act="flip" onClick={() => turn('flip')} disabled={busy || !selected} aria-keyshortcuts="F"><Icon name="flip" />Flip</button>
+          <button data-act="undo" onClick={undo} disabled={busy || !history.length} aria-keyshortcuts="U"><Icon name="undo" />Undo</button>
+          <button data-act="clear" onClick={clear} disabled={busy || !placements.length}><Icon name="clear" />Clear</button>
         </div>
         <Tray pieces={kit.pieces} orient={orient} placedIds={placedIds} selected={selected} onSelect={setSelected} />
-        <button className="submit" onClick={() => { void doSubmit(); }} disabled={busy || triesLeft <= 0 || !placements.length}>{submitLabel}</button>
-        <p className="note">Official best: {officialBest ?? '—'}{officialBest !== null ? ` (${rateScore(kit, officialBest).label})` : ''} · {triesLeft} tr{triesLeft === 1 ? 'y' : 'ies'} left today</p>
+        <button className="primary submit" onClick={() => { void doSubmit(); }} disabled={busy || triesLeft <= 0 || !placements.length}>{submitLabel}</button>
+        <p className="note side-note">{officialBest !== null ? <>Official best <span className="num">{officialBest}</span>, {rateScore(kit, officialBest).label}</> : 'Only your best submitted garden counts'}</p>
       </div>
     </div>
 

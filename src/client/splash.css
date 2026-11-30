@@ -1,34 +1,64 @@
 @import './base.css';
 
-/* Inline feed splash: fixed 512px "tall" post, never scrolls. */
-html.splash, html.splash body, html.splash #root { height: 512px; max-height: 512px; overflow: hidden; margin: 0; padding: 0; }
-html.splash body { display: flex; justify-content: center; min-height: 0; }
-html.splash #root { width: min(440px, 100%); flex: 0 0 auto; }
+/* Inline feed post. It fills whatever height Reddit gives the frame (512px by default) and never scrolls:
+   the plot is the only flexible part, so the Play button always stays inside the card. */
+html.splash, html.splash body, html.splash #root { height: 100%; overflow: hidden; margin: 0; padding: 0; }
+html.splash body { min-height: 0; }
 .splash {
-  height: 512px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  gap: 4px; padding: 6px 12px 8px; text-align: center; width: 100%; max-width: 440px; margin: 0 auto;
+  height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "top" "copy" "plot" "figs" "cta" "foot";
+  padding: 16px 16px 8px; animation: fade-in 320ms var(--ease);
 }
-.splash.loading { justify-content: center; padding: 0 16px; }
-.splash header { flex: 0 0 auto; }
-.splash h1 { font-size: 26px; margin: 0; }
-.splash .tag { margin: 0 0 2px; }
-.splash .kit-name { margin: 0; font-size: 15px; }
-.splash .mini.kit-preview { width: min(184px, 52vw); grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 5px; flex: 0 0 auto; }
-.splash .mini.kit-preview span { width: auto; height: auto; aspect-ratio: 1; }
-.splash .park-bar { width: 100%; flex: 0 0 auto; font-size: 12px; }
-.splash .park-bar p { margin: 4px 0 0; }
-.splash .status, .splash .recap { margin: 0; font-size: 12px; flex: 0 0 auto; }
-.splash .recap { opacity: .88; }
-.splash .dayrow button.icon { min-height: 32px; min-width: 32px; padding: 0 8px; }
-.splash .play-cta { width: 100%; margin: 0; flex: 0 0 auto; }
-.splash .report-link { background: transparent; color: var(--ink); border: none; min-height: 32px; font-size: 12px; font-weight: 600; text-decoration: underline; padding: 0 8px; flex: 0 0 auto; }
-.splash .streak-badge { font-size: 12px; }
-/* Very narrow feeds (320px): keep every line on one row. */
-@media (max-width: 340px) {
-  .splash { padding: 4px 8px 6px; }
-  .splash h1 { font-size: 23px; }
-  .splash .tag, .splash .kit-name { font-size: 13px; }
+.splash.loading { display: flex; }
+.sp-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.wordmark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1; font-weight: 600; color: var(--text); }
+.mark { width: 16px; height: 16px; color: var(--accent); }
+.sp-date { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.sp-date button.icon { min-width: 28px; min-height: 28px; }
+.sp-copy { grid-area: copy; margin-top: 16px; }
+.splash h1 { font-size: 28px; line-height: 32px; letter-spacing: -0.01em; }
+.sp-sub { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--text-2); max-width: 34ch; }
+.sp-plot { grid-area: plot; min-height: 0; margin: 16px 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+.sp-plot .bed { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: 100%; max-height: 100%; }
+.figures { grid-area: figs; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.figures > div { min-width: 0; }
+.figures > div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+.figures dt { font-size: 12px; line-height: 16px; color: var(--muted); }
+.figures dd { margin: 4px 0 0; font-size: 18px; line-height: 24px; min-height: 24px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.figures dd.accent { color: var(--accent-ink); }
+.play-cta { grid-area: cta; width: 100%; min-height: 48px; margin-top: 16px; font-size: 16px; }
+.sp-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; min-height: 32px; font-size: 12px; color: var(--muted); }
+.sp-foot .recap { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-foot .report-link { font-size: 12px; flex: 0 0 auto; }
+
+/* Narrow feeds: tighter edges, same order. */
+@media (max-width: 359px) {
+  .splash { padding: 12px 12px 4px; }
+  .splash h1 { font-size: 24px; line-height: 28px; }
+  .sp-sub { font-size: 13px; }
+  .figures dd { font-size: 16px; }
 }
-@media (prefers-color-scheme: dark) {
-  .splash .report-link, .splash .recap { color: var(--ink); opacity: .92; }
+/* Short frames: drop the sentence before anything else shrinks. */
+@media (max-height: 440px) and (max-width: 559px) {
+  .sp-sub { display: none; }
+  .sp-copy { margin-top: 8px; }
+  .sp-plot { margin: 12px 0; }
 }
+/* Wide feeds (desktop): text on the left, the plot on the right at full card height. */
+@media (min-width: 560px) {
+  .splash {
+    max-width: 760px; padding: 24px 32px 16px; column-gap: 40px;
+    grid-template-columns: minmax(240px, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top plot" ". plot" "copy plot" "figs plot" "cta plot" ". plot" "foot plot";
+  }
+  .sp-copy { margin-top: 0; }
+  .figures { margin-top: 24px; }
+  .splash h1 { font-size: 36px; line-height: 40px; letter-spacing: -0.015em; }
+  .sp-sub { margin-top: 8px; font-size: 16px; line-height: 24px; }
+  .sp-plot { margin: 0; width: min(calc(50vw - 48px), calc(100dvh - 40px), 400px); container-type: size; }
+  .figures dd { font-size: 20px; line-height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .splash { animation: none; } }

@@ -41,7 +41,7 @@ export interface BoardProps {
   onHover: (cell: Pos | null) => void;
   /** Plant / lift on a soil square (feature squares are filtered out here). */
   onTap: (r: number, c: number) => void;
-  /** Non-navigation keys (rotate, flip, undo, 1–6). Return true when handled. */
+  /** Non-navigation keys (rotate, flip, undo, 1 to 6). Return true when handled. */
   onShortcut: (e: KeyboardEvent<HTMLDivElement>) => boolean;
 }
 

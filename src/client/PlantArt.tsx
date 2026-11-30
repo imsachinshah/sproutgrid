@@ -16,8 +16,8 @@ export function PlantArt({ plant, size = '100%' }: { plant: Plant; size?: string
   return <svg viewBox="0 0 40 40" width={size} height={size} aria-label={PLANT_INFO[plant].name}>{body[plant]}</svg>;
 }
 export function SunArt() {
-  return <svg viewBox="0 0 40 40" width="100%" height="100%" aria-label="sun tile"><g stroke="#f2a33a" strokeWidth="3" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="20" y1="4" x2="20" y2="9" transform={`rotate(${a} 20 20)`} />)}</g><circle cx="20" cy="20" r="8" fill="#ffd45e" /></svg>;
+  return <svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><g style={{ stroke: 'var(--sun-2)' }} strokeWidth="2.5" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="20" y1="6" x2="20" y2="10" transform={`rotate(${a} 20 20)`} />)}</g><circle cx="20" cy="20" r="6.5" style={{ fill: 'var(--sun-2)' }} /></svg>;
 }
 export function WaterArt() {
-  return <svg viewBox="0 0 40 40" width="100%" height="100%" aria-label="water tile"><path d="M20 6 C26 16 30 21 30 26 A10 10 0 0 1 10 26 C10 21 14 16 20 6 Z" fill="#5fb7d9" /><path d="M15 26 A5 5 0 0 0 20 31" stroke="#e8f6fb" strokeWidth="2" fill="none" /></svg>;
+  return <svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><path d="M20 9 C25 17 28 21 28 25 A8 8 0 0 1 12 25 C12 21 15 17 20 9 Z" style={{ fill: 'var(--water-2)' }} /></svg>;
 }

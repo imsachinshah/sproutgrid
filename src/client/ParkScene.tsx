@@ -5,7 +5,7 @@ import type { CommunityState } from '../shared/types';
 function Landmark({ id, unlocked, justUnlocked, label, at, children }: {
   id: string; unlocked: boolean; justUnlocked: boolean; label: string; at: number; children: ReactNode;
 }) {
-  const title = unlocked ? `${label} — unlocked at ${at} community points` : `${label} — unlocks at ${at} community points`;
+  const title = unlocked ? `${label}, unlocked at ${at} community points` : `${label}, unlocks at ${at} community points`;
   return <g className={`landmark ${unlocked ? 'unlocked' : 'locked'}${justUnlocked ? ' just-unlocked' : ''}`} role="img" aria-label={title}>
     <title>{title}</title>
     {children}
@@ -34,7 +34,7 @@ export function ParkScene({ community, justUnlocked = [] }: { community: Communi
       <ellipse cx="160" cy="118" rx="170" ry="46" fill="url(#pp-grass)" />
       <path d="M0 78 Q80 70 160 76 T320 72 L320 120 L0 120 Z" fill="url(#pp-grass)" />
 
-      {/* Pebble Path — a winding walk that tiles with stones when unlocked */}
+      {/* Pebble Path: a winding walk that tiles with stones when unlocked */}
       <Landmark id="path" unlocked={on('Pebble Path')} justUnlocked={fresh('Pebble Path')} label="Pebble Path" at={500}>
         <path d="M18 100 C70 92, 90 86, 150 90 S230 104, 304 88" fill="none" stroke="var(--park-path)" strokeWidth="10" strokeLinecap="round" />
         {on('Pebble Path') && <g fill="var(--park-pebble)">
@@ -106,11 +106,11 @@ export function ParkScene({ community, justUnlocked = [] }: { community: Communi
         const unlocked = on(m.decoration);
         const label = unlocked ? `${m.decoration}, unlocked` : `${m.decoration}, locked, unlocks at ${m.at} points`;
         return <span key={m.at} className={`park-chip ${unlocked ? 'on' : ''}${fresh(m.decoration) ? ' unlock' : ''}`} title={label} tabIndex={0}>
-          {unlocked ? '●' : '○'} {m.decoration}
+          {m.decoration}
         </span>;
       })}
     </figcaption>
-    <p className="note park-recap">{community.total} pts from {community.contributors} gardener{community.contributors === 1 ? '' : 's'}
-      {community.next ? <> · next: <b>{community.next.decoration}</b> at {community.next.at}</> : ' · park complete!'}</p>
+    <p className="note park-recap"><span className="num">{community.total}</span> points from {community.contributors} gardener{community.contributors === 1 ? '' : 's'}.
+      {community.next ? <> Next is {community.next.decoration} at <span className="num">{community.next.at}</span></> : ' Every landmark is built'}</p>
   </figure>;
 }

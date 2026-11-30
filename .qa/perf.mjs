@@ -1,5 +1,5 @@
 // Compare old vs new Reddit (devvit-mode) bundles under mobile-ish throttling.
-import { chromium } from '/home/box/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright-core';
 const targets = { old: 'http://127.0.0.1:4184', new: 'http://127.0.0.1:4183' };
 const RUNS = 5;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'], headless: true });
