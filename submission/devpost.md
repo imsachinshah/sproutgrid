@@ -100,7 +100,7 @@ Scoring is simple and visible while you play:
 - +8 for each shared edge between that day's two companion plants
 - +20 if you place the whole kit
 
-There is no timer and no speed bonus. The "about 90 seconds" line is how long a thoughtful round usually takes, not a limit.
+There is no timer and no speed bonus, so a round takes as long as you like.
 
 Every kit has one perfect score, worked out ahead of time. After you submit, the result card shows your official score out of that perfect score, plus a rating: Seedling, Budding garden, Green thumb, Master gardener, or Perfect garden. You get 25 tries per day. Only your best official score counts.
 

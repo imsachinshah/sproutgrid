@@ -8,7 +8,7 @@ It is meant for anyone who likes a short daily puzzle. You do not need an accoun
 
 1. A new plot opens at midnight UTC. The day's name, sun and water tiles, and companion plants are the same for everyone.
 2. Pick a plant, then tap a square on the plot. That square is the shape's anchor (its first, top-left-most cell). Rotate or flip before you place. Tap a planted piece to lift it.
-3. Score comes from planted cells, plants sitting next to sun or water, companion plants sharing an edge, and a small bonus if you place the whole kit. There is no timer and no speed bonus. The "about 90 seconds" line is how long a thoughtful round usually takes, not a limit.
+3. Score comes from planted cells, plants sitting next to sun or water, companion plants sharing an edge, and a small bonus if you place the whole kit. There is no timer and no speed bonus, so take as long as you like.
 4. You have 25 tries per day. Only your best official, server-checked score counts. Each person can add at most 100 points to that day's community park.
 5. After you submit, you see one result card: your official score, daily streak, whether it is a new best, how much you added to the park, tries left, and a countdown to the next UTC day. From there you can try again (if you have tries left), copy a spoiler-free share line, optionally comment your score as yourself ("Comment score"), or subscribe to the community. None of those sharing steps are required to play.
 
@@ -46,7 +46,7 @@ This app is built for a private upload and a playtest in a small public test sub
 - App listing (private upload): https://developers.reddit.com/apps/sproutgrid
 - Test subreddit: https://www.reddit.com/r/sproutgrid_dev
 
-A new daily post is created once per UTC day, automatically at midnight UTC, when the app is first installed, or from the moderator menu item **Create today's SproutGrid**. The title names the game, the UTC date, and invites you to make a clever little garden in 90 seconds. If today's post already exists, a second click just opens it. When a post is created, the app also pins a comment where people can share their spoiler-free scores.
+A new daily post is created once per UTC day, automatically at midnight UTC, when the app is first installed, or from the moderator menu item **Create today's SproutGrid**. The title names the game and the UTC date, for example "SproutGrid · 2026-11-30 · Pack today’s plants, chase a perfect garden". If today's post already exists, a second click just opens it. When a post is created, the app also pins a comment where people can share their spoiler-free scores.
 
 After `devvit login`:
 

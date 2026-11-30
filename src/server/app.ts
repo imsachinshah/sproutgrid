@@ -24,8 +24,8 @@ export interface AppDeps {
   reddit?: RedditActions;
 }
 
-export const dailyPostTitle = (date: string) => `SproutGrid · ${date} — make a clever little garden in 90 seconds`;
-export const STICKY_COMMENT_TEXT = "Share today's SproutGrid garden score under this thread!";
+export const dailyPostTitle = (date: string) => `SproutGrid · ${date} · Pack today’s plants, chase a perfect garden`;
+export const STICKY_COMMENT_TEXT = "Share your SproutGrid score for today as a reply to this comment";
 
 /** Read a post or comment id from a Devvit trigger body (several field shapes are accepted). */
 export function triggerId(body: unknown, field: 'postId' | 'commentId'): string | null {

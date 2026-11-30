@@ -11,7 +11,7 @@ function parseIndex(raw: string | undefined): string[] {
 
 /**
  * Remember keys for a UTC day and give the touched keys (plus the index) a 30-day TTL.
- * Only the keys passed in are expired, in parallel — not every key already in the index — so a
+ * Only the keys passed in are expired, in parallel, not every key already in the index, so a
  * busy day costs O(keys touched) Redis calls instead of O(all players' keys) on every request.
  * The index is only rewritten when it actually gains a key.
  */
@@ -107,7 +107,7 @@ export async function saveReport(store: Store, opts: { date: string; userId: str
   if (!note) return { ok: false, error: 'Please describe the problem in a short note' };
   const countKey = `pp:${opts.date}:reportcount:${opts.userId}`;
   const used = Number((await store.get(countKey)) ?? 0);
-  if (used >= MAX_REPORTS_PER_DAY) return { ok: false, error: 'Thanks — you’ve already sent several reports today' };
+  if (used >= MAX_REPORTS_PER_DAY) return { ok: false, error: 'Thanks, you’ve already sent several reports today' };
   const id = `${opts.date}-${opts.userId}-${Date.now()}`;
   const key = reportKey(id);
   await store.set(key, JSON.stringify({ id, date: opts.date, userId: opts.userId, note, at: new Date().toISOString() }));
