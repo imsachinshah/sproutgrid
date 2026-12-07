@@ -10,11 +10,12 @@ export const MILESTONES = [
   { at: 2500, decoration: 'Koi Fountain' },
   { at: 5000, decoration: 'Grand Greenhouse' },
 ];
+export const PLANT_ORDER = ['sprout', 'fern', 'bloom', 'vine', 'cactus', 'lily'] as const;
 export const PLANT_INFO = {
-  sprout: { name: 'Sprout', color: '#7cc36b' },
-  fern: { name: 'Fern', color: '#2f8f5b' },
-  bloom: { name: 'Bloom', color: '#f07fa8' },
-  vine: { name: 'Vine', color: '#9a6fd1' },
-  cactus: { name: 'Cactus', color: '#d9a441' },
-  lily: { name: 'Lily', color: '#5fb7d9' },
+  sprout: { name: 'Sprout', color: '#c4dc3c', blurb: 'Two young leaves on a short stem' },
+  fern: { name: 'Fern', color: '#1c7a62', blurb: 'A tall frond with pointed leaflets' },
+  bloom: { name: 'Bloom', color: '#f07fa8', blurb: 'A five-petal pink flower' },
+  vine: { name: 'Vine', color: '#9a6fd1', blurb: 'A winding tendril with berries' },
+  cactus: { name: 'Cactus', color: '#d9a441', blurb: 'A gold cactus with two arms' },
+  lily: { name: 'Lily', color: '#5fb7d9', blurb: 'A blue lily pad with a small flower' },
 } as const;

@@ -20,13 +20,14 @@ export function cellFromPoint(pt: { clientX: number; clientY: number }, rect: { 
   return [r, c];
 }
 
-interface CellProps { r: number; c: number; feature: 'sun' | 'water' | null; plant: Plant | null; cls: string; label: string; tint?: string; onTap: (r: number, c: number) => void }
+interface CellProps { r: number; c: number; feature: 'sun' | 'water' | null; plant: Plant | null; cls: string; label: string; tint?: string; nameLabel?: string; onTap: (r: number, c: number) => void }
 
 /** One square. Memoised: a pointer move only re-renders the few squares whose preview state changed. */
-const BoardCell = memo(function BoardCell({ r, c, feature, plant, cls, label, tint, onTap }: CellProps) {
+const BoardCell = memo(function BoardCell({ r, c, feature, plant, cls, label, tint, nameLabel, onTap }: CellProps) {
   return <button id={`cell-${r}-${c}`} type="button" tabIndex={-1} className={cls} style={tint ? { background: tint } : undefined}
     onClick={() => onTap(r, c)} aria-label={label}>
     {feature === 'sun' ? <SunArt /> : feature === 'water' ? <WaterArt /> : plant ? <PlantArt plant={plant} /> : null}
+    {nameLabel ? <span className="cell-name" aria-hidden="true">{nameLabel}</span> : null}
   </button>;
 });
 
@@ -58,6 +59,19 @@ export function Board({ kit, grid, selected, ghost, fresh, companions, hover, on
     for (const [r, c] of kit.water) m.set(`${r},${c}`, 'water');
     return m;
   }, [kit]);
+
+  // Top-left cell of each placed piece, used for a single name label per plant.
+  const anchors = useMemo(() => {
+    const keys = new Set<string>();
+    const seen = new Set<string>();
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const pieceId = grid.cells[r]![c]?.pieceId;
+        if (pieceId && !seen.has(pieceId)) { seen.add(pieceId); keys.add(`${r},${c}`); }
+      }
+    }
+    return keys;
+  }, [grid]);
 
   // Latest props in refs so the memoised cells get one stable tap handler.
   const latest = useRef({ onTap, onHover, hover, features });
@@ -143,9 +157,13 @@ export function Board({ kit, grid, selected, ghost, fresh, companions, hover, on
         cell && fresh.has(key) ? 'pop' : '',
         companions.has(key) ? 'companion' : '',
         hover && hover[0] === r && hover[1] === c ? 'focus-cell' : ''].filter(Boolean).join(' ');
-      const label = `row ${r + 1} column ${c + 1}${feature ? `, ${feature}` : cell ? `, ${PLANT_INFO[cell.plant].name}` : ''}`;
-      return <BoardCell key={i} r={r} c={c} feature={feature} plant={cell?.plant ?? null} cls={cls} label={label}
-        tint={cell ? PLANT_INFO[cell.plant].color + '55' : undefined} onTap={tap} />;
+      const name = cell ? PLANT_INFO[cell.plant].name : '';
+      const isAnchor = !!(cell && anchors.has(key));
+      const label = `row ${r + 1} column ${c + 1}${feature ? `, ${feature}` : cell ? `, ${name}` : ''}`;
+      return <BoardCell key={i} r={r} c={c} feature={feature} plant={cell?.plant ?? null}
+        cls={isAnchor ? `${cls} labeled` : cls} label={label}
+        tint={cell ? PLANT_INFO[cell.plant].color + '55' : undefined}
+        nameLabel={isAnchor ? name : undefined} onTap={tap} />;
     })}
   </div>;
 }

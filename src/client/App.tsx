@@ -7,6 +7,7 @@ import { PLANT_INFO, POINTS } from '../shared/rules';
 import { perfectScore, rateScore } from '../shared/perfect';
 import type { BoardResponse, DayResponse, Placement, SubmitResponse } from '../shared/types';
 import { HowToPlay } from './HowToPlay';
+import { PlantKey } from './PlantKey';
 import { Icon, shortDate } from './Icons';
 import { endJourney, interaction, progress, startJourney } from './journeys';
 import { loadDayAndBoard } from './load';
@@ -267,6 +268,7 @@ export function App({ api }: { api: GameApi }) {
           </div>
           <p className="stats" aria-live="polite"><span className="live-score num">{live.total}</span>{perfect !== null && <span className="of num">/ {perfect}</span>}</p>
         </div>
+        <PlantKey />
         <Board kit={kit} grid={grid.grid} selected={selected} ghost={ghost} fresh={fresh} companions={companions}
           hover={hover} onHover={setHover} onTap={tapCell} onShortcut={onShortcut} />
       </div>
