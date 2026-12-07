@@ -1,6 +1,6 @@
 # SproutGrid
 
-A daily garden-packing puzzle for Reddit. Everyone gets the same six plants and the same 6×6 plot each UTC day. You have about a minute and a half to make a clever little garden, submit it, and add your best official score to a shared community park.
+A daily garden-packing puzzle for Reddit. Everyone gets the same six plants and the same 6×6 plot each UTC day. Make a clever little garden, submit it, and add your best official score to a shared community park.
 
 It is meant for anyone who likes a short daily puzzle. You do not need an account to look, but you must be signed in to Reddit to submit a garden.
 

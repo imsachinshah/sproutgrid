@@ -96,7 +96,7 @@
    "scrollH": 512,
    "clipped": [],
    "wrapped": [],
-   "ctaBottom": 460,
+   "ctaBottom": 377,
    "ctaH": 48
   },
   {
@@ -107,7 +107,7 @@
    "scrollH": 512,
    "clipped": [],
    "wrapped": [],
-   "ctaBottom": 460,
+   "ctaBottom": 377,
    "ctaH": 48
   },
   {
@@ -118,7 +118,7 @@
    "scrollH": 512,
    "clipped": [],
    "wrapped": [],
-   "ctaBottom": 460,
+   "ctaBottom": 389,
    "ctaH": 48
   },
   {
@@ -129,7 +129,7 @@
    "scrollH": 512,
    "clipped": [],
    "wrapped": [],
-   "ctaBottom": 460,
+   "ctaBottom": 389,
    "ctaH": 48
   }
  ],
@@ -142,26 +142,26 @@
    "scrollH": 568,
    "board": {
     "x": 12,
-    "y": 89,
+    "y": 91,
     "w": 296,
     "h": 296,
-    "bottom": 385,
+    "bottom": 387,
     "right": 308
    },
    "submit": {
     "x": 12,
-    "y": 505,
+    "y": 507,
     "w": 296,
     "h": 48,
-    "bottom": 553,
+    "bottom": 555,
     "right": 308
    },
    "tray": {
     "x": 12,
-    "y": 441,
+    "y": 443,
     "w": 296,
     "h": 56,
-    "bottom": 497,
+    "bottom": 499,
     "right": 308
    },
    "topbar": {
@@ -183,26 +183,26 @@
    "scrollH": 640,
    "board": {
     "x": 12,
-    "y": 89,
+    "y": 91,
     "w": 336,
     "h": 336,
-    "bottom": 425,
+    "bottom": 427,
     "right": 348
    },
    "submit": {
     "x": 12,
-    "y": 545,
+    "y": 547,
     "w": 336,
     "h": 48,
-    "bottom": 593,
+    "bottom": 595,
     "right": 348
    },
    "tray": {
     "x": 12,
-    "y": 481,
+    "y": 483,
     "w": 336,
     "h": 56,
-    "bottom": 537,
+    "bottom": 539,
     "right": 348
    },
    "topbar": {
@@ -224,26 +224,26 @@
    "scrollH": 844,
    "board": {
     "x": 12,
-    "y": 89,
+    "y": 91,
     "w": 366,
     "h": 366,
-    "bottom": 455,
+    "bottom": 457,
     "right": 378
    },
    "submit": {
     "x": 12,
-    "y": 575,
+    "y": 577,
     "w": 366,
     "h": 48,
-    "bottom": 623,
+    "bottom": 625,
     "right": 378
    },
    "tray": {
     "x": 12,
-    "y": 511,
+    "y": 513,
     "w": 366,
     "h": 56,
-    "bottom": 567,
+    "bottom": 569,
     "right": 378
    },
    "topbar": {
@@ -264,25 +264,25 @@
    "clientW": 512,
    "scrollH": 512,
    "board": {
-    "x": 14,
-    "y": 89,
+    "x": 22,
+    "y": 91,
     "w": 276,
     "h": 276,
-    "bottom": 365,
-    "right": 290
+    "bottom": 367,
+    "right": 298
    },
    "submit": {
-    "x": 304,
+    "x": 320,
     "y": 268,
-    "w": 196,
-    "h": 48,
-    "bottom": 316,
+    "w": 180,
+    "h": 50,
+    "bottom": 318,
     "right": 500
    },
    "tray": {
-    "x": 304,
+    "x": 320,
     "y": 142,
-    "w": 196,
+    "w": 180,
     "h": 118,
     "bottom": 260,
     "right": 500
@@ -303,29 +303,29 @@
    "h": 512,
    "scrollW": 720,
    "clientW": 720,
-   "scrollH": 517,
+   "scrollH": 512,
    "board": {
     "x": 16,
-    "y": 109,
-    "w": 400,
-    "h": 400,
-    "bottom": 509,
-    "right": 416
+    "y": 111,
+    "w": 392,
+    "h": 392,
+    "bottom": 503,
+    "right": 408
    },
    "submit": {
-    "x": 432,
-    "y": 290,
-    "w": 272,
+    "x": 424,
+    "y": 276,
+    "w": 280,
     "h": 48,
-    "bottom": 338,
+    "bottom": 324,
     "right": 704
    },
    "tray": {
-    "x": 432,
+    "x": 424,
     "y": 112,
-    "w": 272,
-    "h": 170,
-    "bottom": 282,
+    "w": 280,
+    "h": 156,
+    "bottom": 268,
     "right": 704
    },
    "topbar": {
@@ -336,7 +336,7 @@
     "bottom": 56,
     "right": 704
    },
-   "minCell": 59,
+   "minCell": 58,
    "smallTargets": 0
   },
   {
@@ -346,25 +346,25 @@
    "clientW": 844,
    "scrollH": 390,
    "board": {
-    "x": 43,
-    "y": 81,
+    "x": 54,
+    "y": 83,
     "w": 294,
     "h": 294,
-    "bottom": 375,
-    "right": 337
+    "bottom": 377,
+    "right": 348
    },
    "submit": {
-    "x": 384,
+    "x": 407,
     "y": 156,
-    "w": 448,
+    "w": 425,
     "h": 48,
     "bottom": 204,
     "right": 832
    },
    "tray": {
-    "x": 384,
+    "x": 407,
     "y": 92,
-    "w": 448,
+    "w": 425,
     "h": 56,
     "bottom": 148,
     "right": 832
@@ -388,26 +388,26 @@
    "scrollH": 800,
    "board": {
     "x": 174,
-    "y": 117,
+    "y": 119,
     "w": 560,
     "h": 560,
-    "bottom": 677,
+    "bottom": 679,
     "right": 734
    },
    "submit": {
     "x": 766,
-    "y": 438,
+    "y": 470,
     "w": 340,
     "h": 48,
-    "bottom": 486,
+    "bottom": 518,
     "right": 1106
    },
    "tray": {
     "x": 766,
-    "y": 242,
+    "y": 274,
     "w": 340,
     "h": 184,
-    "bottom": 426,
+    "bottom": 458,
     "right": 1106
    },
    "topbar": {
@@ -425,16 +425,16 @@
  "flows": {
   "clickSolve": {
    "placed": 6,
-   "live": "290",
+   "live": "277",
    "afterUndo": 5,
    "submitsSent": 1,
-   "hero": "Score 290 of 326",
+   "hero": "Score 277 of 313",
    "parkMutationsDuringCountdown": 0
   },
   "keyboard": {
    "placed": 6,
    "afterUndo": 5,
-   "activeId": "cell-4-0"
+   "activeId": "cell-3-4"
   },
   "touch": {
    "placed": 6,
@@ -489,13 +489,11 @@
   "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "390x844 404 /api/telemetry/journey/start",
   "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "390x844 404 /api/telemetry/journey/interaction",
+  "390x844 404 /api/telemetry/journey/start",
   "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "390x844 404 /api/telemetry/journey/start",
   "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "390x844 404 /api/telemetry/journey/interaction",
-  "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "390x844 404 /api/telemetry/journey/start",
   "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "390x844 404 /api/telemetry/journey/interaction",
   "390x844 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
@@ -509,7 +507,9 @@
   "1280x800 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "1280x800 404 /api/telemetry/journey/start",
   "1280x800 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "1280x800 404 /api/telemetry/journey/interaction",
+  "1280x800 404 /api/telemetry/journey/start",
+  "1280x800 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "1280x800 404 /api/telemetry/journey/start",
   "1280x800 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "1280x800 404 /api/telemetry/journey/interaction",
   "1280x800 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
@@ -525,13 +525,11 @@
   "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "360x640 404 /api/telemetry/journey/start",
   "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "360x640 404 /api/telemetry/journey/interaction",
+  "360x640 404 /api/telemetry/journey/start",
   "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "360x640 404 /api/telemetry/journey/start",
   "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "360x640 404 /api/telemetry/journey/interaction",
-  "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-  "360x640 404 /api/telemetry/journey/start",
   "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
   "360x640 404 /api/telemetry/journey/interaction",
   "360x640 console: Failed to load resource: the server responded with a status of 404 (Not Found)",
