@@ -6,7 +6,8 @@ import { appReady } from './journeys';
 import './splash.css';
 void appReady();
 
-document.documentElement.classList.add('splash');
-const root = createRoot(document.getElementById('root')!);
+const mount = document.getElementById('root')!;
+mount.textContent = ''; // drop the static loading text from the HTML
+const root = createRoot(mount);
 if (import.meta.env.MODE === 'devvit') root.render(<ErrorBoundary className="splash"><Splash api={httpApi} /></ErrorBoundary>);
 else void import('./mockApi').then(({ mockApi }) => root.render(<ErrorBoundary className="splash"><Splash api={mockApi} /></ErrorBoundary>));
