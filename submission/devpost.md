@@ -57,7 +57,7 @@ Before you submit, confirm in Reddit that this community is public and has fewer
 
 Paste the exact URL of today's SproutGrid post in r/sproutgrid_dev here before you submit:
 
-`TODO: paste the post URL, for example https://www.reddit.com/r/sproutgrid_dev/comments/...`
+https://www.reddit.com/r/sproutgrid_dev/comments/1yfinlh/sproutgrid_20261208_pack_todays_plants_chase_a/
 
 Judges score the game from this link, so use a public post that opens the live game. The feed card should be self-explanatory.
 
